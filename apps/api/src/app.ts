@@ -1,0 +1,69 @@
+import { randomUUID } from 'node:crypto';
+import { API_PREFIX } from '@fitcircle/shared';
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import type { Logger } from 'pino';
+import { pinoHttp } from 'pino-http';
+import type { Config } from './config/env';
+import type { Database } from './database/client';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { createGlobalRateLimiter } from './middleware/rateLimit';
+import { healthRouter } from './modules/health/health.routes';
+
+export interface AppDeps {
+  config: Config;
+  logger: Logger;
+  db: Database;
+}
+
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
+
+/** Express app factory. Dependencies are injected so tests can swap the database and logger. */
+export function createApp({ config, logger, db }: AppDeps): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.trustProxy);
+
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req, res) => {
+        const incoming = req.headers['x-request-id'];
+        const id =
+          typeof incoming === 'string' && REQUEST_ID_PATTERN.test(incoming)
+            ? incoming
+            : randomUUID();
+        res.setHeader('X-Request-Id', id);
+        return id;
+      },
+      customLogLevel: (_req, res, err) =>
+        err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
+      // Log the route and status only; never bodies or headers beyond the redacted defaults.
+      serializers: {
+        req: (req) => ({ id: req.id, method: req.method, url: req.url }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
+    }),
+  );
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: (origin, cb) => cb(null, !origin || config.corsOrigins.includes(origin)),
+      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Authorization', 'Content-Type', 'X-Request-Id'],
+      exposedHeaders: ['X-Request-Id', 'Retry-After', 'RateLimit', 'RateLimit-Policy'],
+      maxAge: 600,
+    }),
+  );
+  app.use(express.json({ limit: '100kb' }));
+  app.use(createGlobalRateLimiter());
+
+  const api = express.Router();
+  api.use(healthRouter({ db, version: config.version }));
+  app.use(API_PREFIX, api);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

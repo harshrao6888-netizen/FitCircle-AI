@@ -1,0 +1,28 @@
+# Local development services. Start with: docker compose up -d
+services:
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    command: ['-jar', 'DynamoDBLocal.jar', '-sharedDb', '-dbPath', '/home/dynamodblocal/data']
+    ports:
+      - '127.0.0.1:8000:8000'
+    volumes:
+      - dynamodb-data:/home/dynamodblocal/data
+    user: root
+    restart: unless-stopped
+
+  # Optional web UI for browsing local tables: docker compose --profile tools up -d
+  dynamodb-admin:
+    image: aaronshaf/dynamodb-admin:latest
+    profiles: ['tools']
+    environment:
+      DYNAMO_ENDPOINT: http://dynamodb-local:8000
+      AWS_REGION: ap-south-1
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+    ports:
+      - '127.0.0.1:8001:8001'
+    depends_on:
+      - dynamodb-local
+
+volumes:
+  dynamodb-data:

@@ -1,0 +1,84 @@
+# FitCircle AI — Task Tracker
+
+Legend: ✅ done · 🔄 in progress · ⏳ pending · ⛔ blocked
+
+_Last updated: 2026-12-18_
+
+## Phase 0 — Planning and documentation ✅
+
+- ✅ Inspect repository (empty, new project)
+- ✅ docs/PRD.md, ARCHITECTURE.md, DATABASE.md, API.md, DEVELOPMENT_PLAN.md, SECURITY.md, AI_INTEGRATION.md, DEPLOYMENT.md
+- ✅ TASKS.md, CLAUDE.md, README.md
+- ✅ Plan approved with recommended defaults (D8: user has a domain; D14: OpenAI, user has a key)
+
+## Phase 1 — Foundation ✅
+
+- ✅ Git repo (`main`) and pnpm workspace (`apps/web`, `apps/api`, `packages/shared`)
+- ✅ TypeScript (pinned ~6.0 for typescript-eslint compatibility), ESLint, Prettier, Vitest
+- ✅ packages/shared: enums, API types, error codes, limits, common Zod schemas, unit conversion, volume calc (+ tests)
+- ✅ apps/api: env validation (fail-fast), pino logging with redaction, request IDs, Helmet, CORS allowlist, rate limiting, error handler, validate middleware, `/health` (+ loopback-only deep check)
+- ✅ apps/web: Vite, Tailwind v4, shadcn/ui base components, React Router, TanStack Query, Zustand theme store (light/dark/system), AppShell (bottom nav + desktop sidebar), placeholder pages
+- ✅ docker-compose with DynamoDB Local (+ optional admin UI); `db:init` / `db:seed` / `db:reset` with AWS/production guards
+- ✅ `.env.example` files, `.gitignore`, `.dockerignore`
+- ✅ CI workflow (format, lint, typecheck, unit + integration tests, build, audit)
+- ✅ API Dockerfile (multi-stage, non-root, healthcheck) — built and smoke-tested locally
+- ⏳ OpenAPI generation — deferred to Phase 2, when the first real endpoints and schemas exist
+- ⏳ Exercise seed catalogue — Phase 3 (seed script exists; catalogue file is empty)
+
+Verified 2026-12-18: 35 unit tests + 3 integration tests pass; lint, typecheck, build and `pnpm audit --prod` clean.
+
+## Phase 2 — Authentication and profile ⏳
+
+- ⏳ Dev Cognito pool template (+ approval to create, D15)
+- ⏳ JWT auth middleware + tests
+- ⏳ Auth pages (register, verify, login, forgot/reset, logout)
+- ⏳ Route guards, onboarding flow
+- ⏳ Profile and goals modules (API + UI)
+- ⏳ Account deletion
+
+## Phase 3 — Exercises and routines ⏳
+
+- ⏳ Exercise seed data (~80–100)
+- ⏳ Exercises module (library, custom CRUD, search/filter)
+- ⏳ Routines module (CRUD, duplicate, archive, reorder, weekday schedule)
+
+## Phase 4 — Workout tracking ⏳
+
+- ⏳ Sessions module (start, active, autosave w/ versioning, complete, discard, edit, delete)
+- ⏳ ExerciseHistory projection
+- ⏳ Active workout UI, local draft, resume
+- ⏳ Workout summary
+
+## Phase 5 — History, PRs, progress ⏳
+
+- ⏳ Workout history + detail
+- ⏳ Exercise performance page + charts
+- ⏳ PR calculation and recompute; records page
+- ⏳ Progress module + charts
+
+## Phase 6 — AI coach ⏳
+
+- ⏳ Provider interface, OpenAI + Mock providers
+- ⏳ Context builder, prompt manager
+- ⏳ Conversations/messages, SSE streaming
+- ⏳ Quota, burst limit, consent, rolling summary
+- ⏳ Coach UI
+
+## Phase 7 — Dashboard, UI, PWA ⏳
+
+- ⏳ Dashboard API + UI
+- ⏳ Empty/loading/error states, responsive + a11y pass
+- ⏳ PWA manifest, icons, service worker, offline state
+
+## Phase 8 — Testing and deployment ⏳
+
+- ⏳ E2E journey, security suite, audit
+- ⏳ CloudFormation templates, nginx, deploy workflow
+- ⏳ Cost approval → provisioning → deploy → monitoring
+
+## Acceptance criteria (spec §16)
+
+- ⏳ Register & secure login · ⏳ Onboarding · ⏳ Routines · ⏳ Record workouts · ⏳ Resume workouts
+- ⏳ Accurate history · ⏳ Correct PRs · ⏳ Weight tracking · ⏳ Personalized AI · ⏳ Secure AI storage
+- ⏳ Accurate dashboard · ⏳ Data isolation · ⏳ Mobile + desktop · ⏳ PWA installable
+- ⏳ Automated tests pass · ⏳ Deployment docs · ⏳ Secure AWS deployment
