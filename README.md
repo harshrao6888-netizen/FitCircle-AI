@@ -2,7 +2,7 @@
 
 A mobile-first, installable fitness companion. Plan routines, log workouts set by set, track personal records and body weight, and ask an AI coach questions about your own training data.
 
-> **Status:** Phase 1 (project foundation) is complete. Feature modules start in Phase 2. See [TASKS.md](TASKS.md).
+> **Status:** Phase 2 (authentication and profile) is implemented and tested locally. Live sign-up needs the dev Cognito pool. See [TASKS.md](TASKS.md).
 
 ## Documentation
 
@@ -23,7 +23,7 @@ React + Vite + TypeScript + Tailwind + shadcn/ui (PWA) · Node.js + Express + Ty
 
 ## Local development
 
-Prerequisites: Node.js LTS (≥ 24), pnpm, Docker. No AWS account is needed for Phase 1; a dev Cognito user pool is needed from Phase 2.
+Prerequisites: Node.js LTS (≥ 24), pnpm, Docker, and a **dev Cognito user pool**. Create the pool once from `infrastructure/cognito.yml` (free at this scale; steps in [docs/DEPLOYMENT.md §3.4](docs/DEPLOYMENT.md)), then copy its two outputs into both `.env` files.
 
 ```bash
 cp .env.example apps/api/.env              # AI_PROVIDER=mock needs no key

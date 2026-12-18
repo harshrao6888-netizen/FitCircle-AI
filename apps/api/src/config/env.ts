@@ -48,19 +48,22 @@ export const envSchema = z
     TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   })
   .superRefine((env, ctx) => {
+    // Every protected endpoint verifies Cognito tokens, so the pool is required in all environments.
+    if (!env.COGNITO_USER_POOL_ID)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['COGNITO_USER_POOL_ID'],
+        message: 'Required (create the dev pool from infrastructure/cognito.yml)',
+      });
+    else if (!/^[a-z]{2}-[a-z]+-\d_[A-Za-z0-9]+$/.test(env.COGNITO_USER_POOL_ID))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['COGNITO_USER_POOL_ID'],
+        message: 'Expected a user pool ID like ap-south-1_AbC123',
+      });
+    if (!env.COGNITO_CLIENT_ID)
+      ctx.addIssue({ code: 'custom', path: ['COGNITO_CLIENT_ID'], message: 'Required' });
     if (env.NODE_ENV === 'production') {
-      if (!env.COGNITO_USER_POOL_ID)
-        ctx.addIssue({
-          code: 'custom',
-          path: ['COGNITO_USER_POOL_ID'],
-          message: 'Required in production',
-        });
-      if (!env.COGNITO_CLIENT_ID)
-        ctx.addIssue({
-          code: 'custom',
-          path: ['COGNITO_CLIENT_ID'],
-          message: 'Required in production',
-        });
       if (env.DYNAMODB_ENDPOINT)
         ctx.addIssue({
           code: 'custom',
@@ -87,7 +90,7 @@ export interface Config {
   trustProxy: number;
   corsOrigins: string[];
   aws: { region: string; dynamodbEndpoint?: string; tablePrefix: string };
-  cognito: { userPoolId?: string; clientId?: string };
+  cognito: { userPoolId: string; clientId: string };
   ai: {
     provider: Env['AI_PROVIDER'];
     openaiApiKey?: string;
@@ -126,7 +129,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
       dynamodbEndpoint: e.DYNAMODB_ENDPOINT,
       tablePrefix: e.DYNAMODB_TABLE_PREFIX,
     },
-    cognito: { userPoolId: e.COGNITO_USER_POOL_ID, clientId: e.COGNITO_CLIENT_ID },
+    cognito: { userPoolId: e.COGNITO_USER_POOL_ID!, clientId: e.COGNITO_CLIENT_ID! },
     ai: {
       provider: e.AI_PROVIDER,
       openaiApiKey: e.OPENAI_API_KEY,

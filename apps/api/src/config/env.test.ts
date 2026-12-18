@@ -13,8 +13,8 @@ describe('loadConfig', () => {
   });
 
   it('treats empty strings as unset', () => {
-    const c = loadConfig({ ...BASE_ENV, COGNITO_CLIENT_ID: '', OPENAI_MODEL: '  ' });
-    expect(c.cognito.clientId).toBeUndefined();
+    const c = loadConfig({ ...BASE_ENV, OPENAI_API_KEY: '', OPENAI_MODEL: '  ' });
+    expect(c.ai.openaiApiKey).toBeUndefined();
     expect(c.ai.openaiModel).toBeUndefined();
   });
 
@@ -35,7 +35,13 @@ describe('loadConfig', () => {
   });
 
   it('enforces production requirements', () => {
-    const prod = { ...BASE_ENV, NODE_ENV: 'production', DYNAMODB_TABLE_PREFIX: 'fitcircle-prod' };
+    const prod = {
+      ...BASE_ENV,
+      NODE_ENV: 'production',
+      DYNAMODB_TABLE_PREFIX: 'fitcircle-prod',
+      COGNITO_USER_POOL_ID: undefined,
+      COGNITO_CLIENT_ID: undefined,
+    };
     try {
       loadConfig(prod);
       expect.unreachable();
@@ -53,6 +59,14 @@ describe('loadConfig', () => {
       AI_PROVIDER: 'openai',
     });
     expect(ok.isProduction).toBe(true);
+  });
+
+  it('requires a well-formed Cognito pool in every environment', () => {
+    expect(() => loadConfig({ ...BASE_ENV, COGNITO_USER_POOL_ID: undefined })).toThrow(ConfigError);
+    expect(() => loadConfig({ ...BASE_ENV, COGNITO_USER_POOL_ID: 'not-a-pool' })).toThrow(
+      ConfigError,
+    );
+    expect(() => loadConfig({ ...BASE_ENV, COGNITO_CLIENT_ID: '' })).toThrow(ConfigError);
   });
 
   it('never includes secret values in error messages', () => {

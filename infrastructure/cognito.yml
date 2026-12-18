@@ -1,0 +1,92 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  FitCircle AI - Cognito user pool and public SPA app client. Deploy one stack per environment
+  (stack names fitcircle-dev-cognito / fitcircle-prod-cognito).
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+    Default: dev
+    Description: Deployment environment. prod enables deletion protection.
+
+Conditions:
+  IsProd: !Equals [!Ref Environment, prod]
+
+Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub fitcircle-${Environment}-users
+      # Essentials tier; free for the first 10,000 monthly active users (verify current pricing).
+      UserPoolTier: ESSENTIALS
+      DeletionProtection: !If [IsProd, ACTIVE, INACTIVE]
+      UsernameAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      AutoVerifiedAttributes: [email]
+      UserAttributeUpdateSettings:
+        AttributesRequireVerificationBeforeUpdate: [email]
+      Schema:
+        - Name: email
+          AttributeDataType: String
+          Required: true
+          Mutable: true
+        - Name: name
+          AttributeDataType: String
+          Required: true
+          Mutable: true
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 7
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      # Cognito's built-in sender (about 50 emails/day) is enough for the MVP; SES is the upgrade path.
+      EmailConfiguration:
+        EmailSendingAccount: COGNITO_DEFAULT
+      VerificationMessageTemplate:
+        DefaultEmailOption: CONFIRM_WITH_CODE
+        EmailSubject: Your FitCircle AI verification code
+        EmailMessage: 'Your FitCircle AI verification code is {####}'
+      MfaConfiguration: 'OFF'
+
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub fitcircle-${Environment}-web
+      UserPoolId: !Ref UserPool
+      # Public browser client: no secret, SRP sign-in plus refresh only.
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+      ReadAttributes: [email, email_verified, name]
+      WriteAttributes: [email, name]
+
+Outputs:
+  UserPoolId:
+    Description: Set as COGNITO_USER_POOL_ID (api) and VITE_COGNITO_USER_POOL_ID (web)
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Description: Set as COGNITO_CLIENT_ID (api) and VITE_COGNITO_CLIENT_ID (web)
+    Value: !Ref WebClient
+  Region:
+    Value: !Ref AWS::Region

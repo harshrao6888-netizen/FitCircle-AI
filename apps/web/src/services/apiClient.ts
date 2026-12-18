@@ -19,10 +19,17 @@ export interface ApiClientOptions {
   baseUrl: string;
   /** Supplies the Cognito access token (wired up in Phase 2). */
   getToken?: TokenProvider;
+  /** Called when an authenticated request gets 401 (expired/revoked session). */
+  onUnauthorized?: () => void | Promise<void>;
   fetchImpl?: typeof fetch;
 }
 
-export function createApiClient({ baseUrl, getToken, fetchImpl = fetch }: ApiClientOptions) {
+export function createApiClient({
+  baseUrl,
+  getToken,
+  onUnauthorized,
+  fetchImpl = fetch,
+}: ApiClientOptions) {
   async function request<T>(method: string, path: string, body?: unknown): Promise<ApiSuccess<T>> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -43,6 +50,7 @@ export function createApiClient({ baseUrl, getToken, fetchImpl = fetch }: ApiCli
     if (res.status === 204) return { data: undefined as T };
     const json: unknown = await res.json().catch(() => null);
     if (!res.ok) {
+      if (res.status === 401 && token) await onUnauthorized?.();
       const err = (json as ApiErrorBody | null)?.error;
       throw new ApiError(
         res.status,
@@ -56,6 +64,7 @@ export function createApiClient({ baseUrl, getToken, fetchImpl = fetch }: ApiCli
   }
 
   return {
+    request,
     get: <T>(path: string) => request<T>('GET', path),
     post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
     patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),

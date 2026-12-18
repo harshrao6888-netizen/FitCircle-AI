@@ -1,4 +1,10 @@
 import { createApp } from './app';
+import { cognitoIdentityProvider } from './auth/identityProvider';
+import {
+  cognitoRegion,
+  cognitoTokenVerifier,
+  createRawCognitoVerifier,
+} from './auth/tokenVerifier';
 import { ConfigError, loadConfig, loadDotEnv } from './config/env';
 import { createLogger } from './config/logger';
 import { createDatabase } from './database/client';
@@ -18,7 +24,18 @@ try {
 
 const logger = createLogger(config);
 const db = createDatabase(config.aws);
-const app = createApp({ config, logger, db });
+const rawVerifier = createRawCognitoVerifier(config.cognito);
+// Warm the JWKS cache so the first request isn't slowed down; failures are retried on demand.
+rawVerifier
+  .hydrate()
+  .catch((err: unknown) => logger.warn({ err }, 'Could not prefetch Cognito JWKS'));
+const app = createApp({
+  config,
+  logger,
+  db,
+  verifier: cognitoTokenVerifier(rawVerifier),
+  identity: cognitoIdentityProvider(cognitoRegion(config.cognito.userPoolId)),
+});
 
 if (config.ai.provider === 'openai' && (!config.ai.openaiApiKey || !config.ai.openaiModel)) {
   logger.warn(

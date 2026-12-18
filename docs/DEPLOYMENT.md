@@ -56,6 +56,15 @@ The CloudFormation template `infrastructure/dynamodb.yml` creates the 10 tables 
 
 The template `infrastructure/cognito.yml` creates the user pool (email sign-in, verification, password policy, prevent user existence errors) and a public app client (SRP and refresh). It's deployed separately for dev and prod. Email uses Cognito's default sender (about 50 emails/day, enough for 10 users). SES is an upgrade path, not part of the MVP.
 
+#### Deploying the dev pool (Phase 2), no CLI needed
+
+1. Sign in to the AWS console for the **non-production** account, in the region you'll use (for example `ap-south-1`).
+2. Go to CloudFormation, choose **Create stack → With new resources**, and upload `infrastructure/cognito.yml`.
+3. Stack name `fitcircle-dev-cognito`, parameter `Environment = dev`, then create.
+4. From the stack's **Outputs** tab, copy `UserPoolId` and `UserPoolClientId` into `apps/api/.env` (`COGNITO_*`) and `apps/web/.env` (`VITE_COGNITO_*`).
+
+With the AWS CLI instead: `aws cloudformation deploy --template-file infrastructure/cognito.yml --stack-name fitcircle-dev-cognito --parameter-overrides Environment=dev --region ap-south-1`.
+
 ### 3.5 Monitoring
 
 - CloudWatch Logs group `/fitcircle/prod/api` with 30-day retention.

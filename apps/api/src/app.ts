@@ -5,22 +5,30 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
+import type { IdentityProvider } from './auth/identityProvider';
+import type { TokenVerifier } from './auth/tokenVerifier';
 import type { Config } from './config/env';
 import type { Database } from './database/client';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
-import { createGlobalRateLimiter } from './middleware/rateLimit';
+import { authenticate } from './middleware/authenticate';
+import { createGlobalRateLimiter, createUserRateLimiter } from './middleware/rateLimit';
+import { accountRouter } from './modules/account/account.routes';
+import { goalsRouter } from './modules/goals/goals.routes';
 import { healthRouter } from './modules/health/health.routes';
+import { profileRouter } from './modules/profile/profile.routes';
 
 export interface AppDeps {
   config: Config;
   logger: Logger;
   db: Database;
+  verifier: TokenVerifier;
+  identity: IdentityProvider;
 }
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
 /** Express app factory. Dependencies are injected so tests can swap the database and logger. */
-export function createApp({ config, logger, db }: AppDeps): Express {
+export function createApp({ config, logger, db, verifier, identity }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -37,6 +45,7 @@ export function createApp({ config, logger, db }: AppDeps): Express {
         res.setHeader('X-Request-Id', id);
         return id;
       },
+      customProps: (req) => (req.auth ? { userId: req.auth.userId } : {}),
       customLogLevel: (_req, res, err) =>
         err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
       // Log the route and status only; never bodies or headers beyond the redacted defaults.
@@ -60,7 +69,13 @@ export function createApp({ config, logger, db }: AppDeps): Express {
   app.use(createGlobalRateLimiter());
 
   const api = express.Router();
+  // Public
   api.use(healthRouter({ db, version: config.version }));
+  // Everything below requires a verified Cognito access token
+  api.use(authenticate(verifier), createUserRateLimiter());
+  api.use(profileRouter({ db }));
+  api.use(goalsRouter({ db }));
+  api.use(accountRouter({ db, identity }));
   app.use(API_PREFIX, api);
 
   app.use(notFoundHandler);

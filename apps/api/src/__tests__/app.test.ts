@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { testApp } from '../test/helpers';
 
 describe('app', () => {
-  const { app } = testApp();
+  const { app, bearer } = testApp();
 
   it('serves the health endpoint with the standard envelope and a request ID', async () => {
     const res = await request(app).get('/api/v1/health');
@@ -39,8 +39,13 @@ describe('app', () => {
     expect(denied.headers['access-control-allow-origin']).toBeUndefined();
   });
 
-  it('returns a 404 envelope for unknown API routes', async () => {
+  it('does not reveal API routes to unauthenticated callers', async () => {
     const res = await request(app).get('/api/v1/nope');
+    expect(res.status).toBe(401);
+  });
+
+  it('returns a 404 envelope for unknown routes to authenticated callers', async () => {
+    const res = await request(app).get('/api/v1/nope').set(bearer('user-a'));
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });

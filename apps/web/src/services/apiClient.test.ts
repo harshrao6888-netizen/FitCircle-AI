@@ -30,6 +30,21 @@ describe('apiClient', () => {
     expect(err).toMatchObject({ status: 409, code: 'VERSION_CONFLICT', requestId: 'r1' });
   });
 
+  it('calls onUnauthorized on 401 for authenticated requests', async () => {
+    const onUnauthorized = vi.fn();
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(json(401, { error: { code: 'UNAUTHENTICATED', message: 'x' } }));
+    const client = createApiClient({
+      baseUrl: 'http://api',
+      getToken: async () => 'tok',
+      onUnauthorized,
+      fetchImpl,
+    });
+    await expect(client.get('/x')).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+  });
+
   it('maps network failures to NETWORK_ERROR', async () => {
     const client = createApiClient({
       baseUrl: 'http://api',

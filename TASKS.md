@@ -27,14 +27,22 @@ _Last updated: 2026-12-18_
 
 Verified 2026-12-18: 35 unit tests + 3 integration tests pass; lint, typecheck, build and `pnpm audit --prod` clean.
 
-## Phase 2 — Authentication and profile ⏳
+## Phase 2 — Authentication and profile ✅
 
-- ⏳ Dev Cognito pool template (+ approval to create, D15)
-- ⏳ JWT auth middleware + tests
-- ⏳ Auth pages (register, verify, login, forgot/reset, logout)
-- ⏳ Route guards, onboarding flow
-- ⏳ Profile and goals modules (API + UI)
-- ⏳ Account deletion
+- ✅ Cognito template `infrastructure/cognito.yml` (email sign-in, verification, password policy, public SRP client, prevent user-existence errors)
+- ✅ Dev Cognito pool created by user (`ap-southeast-2`) and wired into both `.env` files
+- ✅ JWT auth middleware (aws-jwt-verify: signature, issuer, expiry, token_use=access, client_id) + per-user rate limit
+- ✅ Profile module: GET/PATCH /profile (onboarding creates the profile and first goal atomically; partial updates; AI consent field)
+- ✅ Goals module: GET/POST /goals, PATCH /goals/:id (goal history kept; profile mirror updated in a transaction)
+- ✅ Account deletion: all 10 tables, then Cognito DeleteUser with the user's own token (no IAM permission needed); retryable
+- ✅ Web: Amplify Auth (Auth category only), login, register, verify email, resend code, forgot/reset password, sign out (+ all devices)
+- ✅ Web: route guards (auth, onboarding redirect, public-only), 4-step onboarding with unit conversion, Profile & settings (details, units, timezone, goal change/target, goal history, delete account)
+- ✅ Tests: 8 token-rejection cases with locally signed JWTs, profile/goals/account integration tests (including user isolation), form/guard unit tests
+- ✅ Live login against the dev pool confirmed by user (2026-12-18)
+- ✅ Fixes from live testing: Cognito region derived from pool ID; first-login new-password challenge; specific messages for expired temporary password / disabled user
+- ⏳ OpenAPI generation — moved to Phase 3 alongside the larger exercise and routine contracts
+
+Verified 2026-12-18: 67 unit + 20 integration tests pass; lint, typecheck and build clean.
 
 ## Phase 3 — Exercises and routines ⏳
 

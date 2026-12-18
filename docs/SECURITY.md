@@ -27,7 +27,7 @@ Status: **Draft for approval (Phase 0)**
 - Every repository method takes `userId` and builds the partition key from it. Code review and tests enforce this.
 - System exercises are read-only. Writes to `sys_*` IDs return 403.
 - AI messages: the conversation's ownership is checked against `(userId, conversationId)` before any message read or write.
-- Resources that are missing or not owned both return **404** to avoid ID enumeration.
+- Resources that are missing or not owned both return **404** to avoid ID enumeration. Unknown `/api/v1` routes return **401** to unauthenticated callers, so they can't discover which routes exist.
 - Pagination cursors are validated against the authenticated partition.
 
 ### 2.3 Input validation and output safety
@@ -69,7 +69,6 @@ Amplify Auth keeps tokens in `localStorage` by default, which is readable by any
 - The **frontend env** contains only public identifiers (API URL, region, pool ID, client ID).
 - **EC2 instance role (least privilege):**
   - `dynamodb:GetItem, PutItem, UpdateItem, DeleteItem, Query, BatchWriteItem, TransactWriteItems, ConditionCheckItem` on `arn:…:table/fitcircle-prod-*` and its `/index/*`
-  - `cognito-idp:AdminDeleteUser` on the prod user pool ARN
   - `ssm:GetParameter(s)` on `arn:…:parameter/fitcircle/prod/*` and `kms:Decrypt` (AWS-managed SSM key)
   - CloudWatch Logs `CreateLogStream, PutLogEvents` on the app log group
   - `AmazonSSMManagedInstanceCore` (for SSM Session Manager and Run Command; no SSH)
@@ -80,7 +79,7 @@ Amplify Auth keeps tokens in `localStorage` by default, which is readable by any
 
 - PII kept to a minimum: name, birth year, optional gender and body metrics. No email or phone in DynamoDB.
 - AI data sharing is opt-in (see AI_INTEGRATION §7). The OpenAI Responses API is called with `store: false`. Only the minimum context is sent.
-- Account deletion removes every item across all 10 tables and the Cognito user. It is idempotent and can resume after a partial failure. Users can delete individual conversations.
+- Account deletion removes every item across all 10 tables, then the Cognito user. The Cognito step uses `DeleteUser`, authorised by the user's own access token, so the backend needs no Cognito IAM permission. It is idempotent and can resume after a partial failure. Users can delete individual conversations.
 - Backups: PITR keeps deleted data recoverable for up to 35 days. This is disclosed in the privacy note shown at registration.
 - The app is not a medical device. A disclaimer appears in onboarding and the AI coach.
 

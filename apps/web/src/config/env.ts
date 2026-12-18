@@ -1,22 +1,39 @@
 import { z } from 'zod';
 
-const emptyToUndefined = z.preprocess((v) => (v === '' ? undefined : v), z.string().optional());
-
 const schema = z.object({
   VITE_API_BASE_URL: z.url(),
   VITE_AWS_REGION: z.string().min(1),
-  // Required from Phase 2 (authentication).
-  VITE_COGNITO_USER_POOL_ID: emptyToUndefined,
-  VITE_COGNITO_CLIENT_ID: emptyToUndefined,
+  VITE_COGNITO_USER_POOL_ID: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string({ error: 'Required (see infrastructure/cognito.yml outputs)' })
+      .regex(/^[a-z]{2}-[a-z]+-\d_[A-Za-z0-9]+$/),
+  ),
+  VITE_COGNITO_CLIENT_ID: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string({ error: 'Required (see infrastructure/cognito.yml outputs)' }).min(1),
+  ),
 });
 
-function parseEnv() {
-  const result = schema.safeParse(import.meta.env);
+export type WebEnv = z.infer<typeof schema>;
+
+export class EnvError extends Error {
+  constructor(public readonly issues: string[]) {
+    super(`Invalid frontend environment (check apps/web/.env): ${issues.join('; ')}`);
+  }
+}
+
+export function parseEnv(source: Record<string, unknown>): WebEnv {
+  const result = schema.safeParse(source);
   if (!result.success) {
-    const issues = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
-    throw new Error(`Invalid frontend environment (check apps/web/.env): ${issues}`);
+    throw new EnvError(result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
   }
   return result.data;
 }
 
-export const env = parseEnv();
+let cached: WebEnv | undefined;
+/** Validated env; throws EnvError if misconfigured (main.tsx renders a setup screen). */
+export function getEnv(): WebEnv {
+  cached ??= parseEnv(import.meta.env);
+  return cached;
+}
