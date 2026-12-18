@@ -7,15 +7,19 @@ import {
   type workoutExerciseInputSchema,
   type ApiErrorDetail,
   type PreviousPerformance,
+  type HistoryQuery,
   type WorkoutExercise,
+  type WorkoutListItem,
   type WorkoutSession,
   type WorkoutSet,
 } from '@fitcircle/shared';
 import { ulid } from 'ulid';
 import type { z } from 'zod';
+import { decodeCursor, encodeCursor } from '../../utils/cursor';
 import { AppError } from '../../utils/errors';
-import { localDateIn } from '../../utils/time';
+import { localDateIn, utcBounds } from '../../utils/time';
 import type { ExercisesService } from '../exercises/exercises.service';
+import type { RecordsService } from '../records/records.service';
 import type { RoutinesService } from '../routines/routines.service';
 import type { WorkoutsRepository } from './workouts.repository';
 import type { HistoryItem, SessionItem } from './workouts.types';
@@ -86,6 +90,7 @@ export class WorkoutsService {
     private readonly repo: WorkoutsRepository,
     private readonly exercises: ExercisesService,
     private readonly routines: RoutinesService,
+    private readonly records: RecordsService,
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
@@ -96,7 +101,62 @@ export class WorkoutsService {
   }
 
   async get(userId: string, sessionId: string): Promise<WorkoutSession> {
-    return toSession(await this.getItem(userId, sessionId));
+    const item = await this.getItem(userId, sessionId);
+    return toSession(item.derivedState === 'pending' ? await this.finalize(userId, item) : item);
+  }
+
+  /**
+   * Recompute PRs for the workout's exercises (plus `alsoExerciseIds`) and store the records this
+   * workout set. Failures leave `derivedState: 'pending'`, repaired on the next read.
+   */
+  private async finalize(
+    userId: string,
+    item: SessionItem,
+    alsoExerciseIds: string[] = [],
+  ): Promise<SessionItem> {
+    try {
+      const ids = [...item.exercises.map((e) => e.exerciseId), ...alsoExerciseIds];
+      const histories = await this.records.recompute(userId, ids);
+      const newPrs = this.records.sessionRecords(item, histories);
+      if (!(await this.repo.setDerived(userId, item, newPrs))) return item;
+      return { ...item, derivedState: 'ok', summary: item.summary && { ...item.summary, newPrs } };
+    } catch {
+      return item;
+    }
+  }
+
+  /** Completed workouts, newest first, filtered by local dates (cursor paginated). */
+  async list(
+    userId: string,
+    q: HistoryQuery,
+  ): Promise<{ items: WorkoutListItem[]; nextCursor?: string }> {
+    const state = await this.repo.getUserState(userId);
+    const startKey = decodeCursor(q.cursor, { name: 'userId', value: userId }, [
+      'userId',
+      'sessionId',
+      'completedAt',
+    ]);
+    const page = await this.repo.listCompleted(
+      userId,
+      utcBounds(state?.timezone ?? 'UTC', q.from, q.to),
+      q.limit,
+      startKey,
+    );
+    return {
+      items: page.items.map((s) =>
+        compact({
+          sessionId: s.sessionId,
+          routine: s.routine,
+          startedAt: s.startedAt,
+          completedAt: s.completedAt!,
+          localDate: s.localDate,
+          durationSec: s.durationSec,
+          summary: s.summary,
+          exerciseNames: s.exercises.filter((e) => !e.skipped).map((e) => e.snapshot.name),
+        }),
+      ),
+      nextCursor: encodeCursor(page.lastKey),
+    };
   }
 
   /** Last completed performance for each exercise in the session (parallel, ≤ 30 queries). */
@@ -311,6 +371,7 @@ export class WorkoutsService {
     }
 
     next.summary = workoutSummary(next.exercises);
+    next.derivedState = 'pending';
     if (!next.summary.completedSets) {
       throw new AppError(
         'INVALID_STATE',
@@ -325,7 +386,14 @@ export class WorkoutsService {
       .filter((k) => !keep.has(k));
     if (!(await this.repo.replaceCompleted(userId, next, current.version, history, stale)))
       throw versionConflict();
-    return toSession(next);
+    // Removed exercises need their PRs recomputed too.
+    return toSession(
+      await this.finalize(
+        userId,
+        next,
+        current.exercises.map((e) => e.exerciseId),
+      ),
+    );
   }
 
   /** Idempotent: completing an already completed workout returns it unchanged. */
@@ -335,7 +403,10 @@ export class WorkoutsService {
     expectedVersion?: number,
   ): Promise<WorkoutSession> {
     const current = await this.getItem(userId, sessionId);
-    if (current.status === 'completed') return toSession(current);
+    if (current.status === 'completed')
+      return toSession(
+        current.derivedState === 'pending' ? await this.finalize(userId, current) : current,
+      );
     if (current.status === 'discarded')
       throw new AppError('INVALID_STATE', 409, 'This workout was discarded');
     if (expectedVersion !== undefined && expectedVersion !== current.version)
@@ -357,15 +428,19 @@ export class WorkoutsService {
       completedAt: now.toISOString(),
       durationSec: Math.max(0, Math.min(RANGES.durationSec.max, elapsed)),
       summary,
+      derivedState: 'pending',
       version: current.version + 1,
       updatedAt: now.toISOString(),
     };
     if (await this.repo.complete(userId, next, current.version, historyItems(userId, next)))
-      return toSession(next);
+      return toSession(await this.finalize(userId, next));
 
     // Lost a race: if another request completed it, return that result.
     const fresh = await this.getItem(userId, sessionId);
-    if (fresh.status === 'completed') return toSession(fresh);
+    if (fresh.status === 'completed')
+      return toSession(
+        fresh.derivedState === 'pending' ? await this.finalize(userId, fresh) : fresh,
+      );
     if (fresh.version !== current.version) throw versionConflict();
     throw new AppError('CONFLICT', 409, 'Could not finish the workout, please try again');
   }
@@ -388,5 +463,14 @@ export class WorkoutsService {
       throw new AppError('INVALID_STATE', 409, 'Discard the workout in progress instead');
     const keys = historyItems(userId, current).map((h) => h.historyKey);
     if (!(await this.repo.delete(userId, sessionId, keys))) throw AppError.notFound('Workout');
+    if (keys.length) {
+      // Best effort: PRs from this workout must go. A failure is fixed by the next recompute.
+      await this.records
+        .recompute(
+          userId,
+          current.exercises.map((e) => e.exerciseId),
+        )
+        .catch(() => undefined);
+    }
   }
 }

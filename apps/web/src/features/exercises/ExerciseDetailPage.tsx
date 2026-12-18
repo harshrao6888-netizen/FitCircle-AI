@@ -1,9 +1,8 @@
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS, TRACKING_TYPE_LABELS } from '@fitcircle/shared';
-import { ArrowLeft, Archive, LineChart, Pencil, SearchX } from 'lucide-react';
+import { ArrowLeft, Archive, Pencil, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
-import { ComingSoon } from '@/components/ComingSoon';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
 import { Badge } from '@/components/ui/badge';
@@ -12,12 +11,15 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/services/apiClient';
 import { useArchiveExercise, useExercise } from './api';
+import { useProfile } from '@/features/profile/api';
 import { ExerciseFormDialog } from './ExerciseFormDialog';
+import { ExercisePerformance } from './ExercisePerformance';
 
 export function ExerciseDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { data: exercise, isPending, isError } = useExercise(id);
+  const { data: profile } = useProfile();
   const archive = useArchiveExercise();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -83,7 +85,11 @@ export function ExerciseDetailPage() {
             </div>
           )}
         </Card>
-        <ComingSoon icon={LineChart} feature="Your performance history" phase={5} />
+        <ExercisePerformance
+          exerciseId={exercise.exerciseId}
+          trackingType={exercise.trackingType}
+          units={profile?.unitSystem ?? 'metric'}
+        />
         {exercise.isCustom && !exercise.archived && (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setEditing(true)}>

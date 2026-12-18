@@ -1,5 +1,10 @@
-import { displayWeight, isSetDone, type WorkoutSession } from '@fitcircle/shared';
-import { ArrowLeft, PartyPopper, Pencil, SearchX, Trash2 } from 'lucide-react';
+import {
+  displayWeight,
+  isSetDone,
+  RECORD_TYPE_LABELS,
+  type WorkoutSession,
+} from '@fitcircle/shared';
+import { ArrowLeft, PartyPopper, Pencil, SearchX, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -10,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useProfile } from '@/features/profile/api';
+import { formatRecord } from '@/features/records/format';
 import { useDeleteWorkout, useWorkout } from './api';
 import { formatClock, formatSet } from './session';
 
@@ -34,7 +40,12 @@ const longDate = (s: WorkoutSession) =>
 export function WorkoutSummaryPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const justFinished = (useLocation().state as { justFinished?: boolean } | null)?.justFinished;
+  const location = useLocation();
+  const justFinished = (location.state as { justFinished?: boolean } | null)?.justFinished;
+  const fromHistory = location.pathname.startsWith('/history');
+  const back = fromHistory
+    ? { to: '/history', label: 'History' }
+    : { to: '/workout', label: 'Workouts' };
   const { data: profile } = useProfile();
   const units = profile?.unitSystem ?? 'metric';
   const workout = useWorkout(id);
@@ -61,8 +72,8 @@ export function WorkoutSummaryPage() {
 
   return (
     <>
-      <Button variant="ghost" size="sm" className="-ml-2 mb-3" onClick={() => navigate('/workout')}>
-        <ArrowLeft /> Workouts
+      <Button variant="ghost" size="sm" className="-ml-2 mb-3" onClick={() => navigate(back.to)}>
+        <ArrowLeft /> {back.label}
       </Button>
 
       {justFinished && (
@@ -93,6 +104,36 @@ export function WorkoutSummaryPage() {
           }
         />
       </div>
+
+      {!!sum.newPrs?.length && (
+        <section
+          aria-labelledby="prs-heading"
+          className="mb-6 rounded-xl border border-primary/40 bg-primary/5 p-4"
+        >
+          <h2 id="prs-heading" className="mb-2 flex items-center gap-2 font-semibold">
+            <Trophy className="size-4 text-primary" aria-hidden /> New personal records
+          </h2>
+          <ul className="grid gap-1.5 text-sm">
+            {sum.newPrs.map((pr) => (
+              <li
+                key={`${pr.exerciseId}-${pr.type}`}
+                className="flex flex-wrap items-baseline justify-between gap-x-3"
+              >
+                <span>
+                  <span className="font-medium">{pr.exerciseName}</span>{' '}
+                  <span className="text-muted-foreground">· {RECORD_TYPE_LABELS[pr.type]}</span>
+                </span>
+                <span className="tabular-nums">
+                  <span className="font-semibold">{formatRecord(pr.type, pr.value, units)}</span>{' '}
+                  <span className="text-xs text-muted-foreground">
+                    was {formatRecord(pr.type, pr.previous, units)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="exercises-heading" className="grid gap-3">
         <h2 id="exercises-heading" className="font-semibold">
@@ -142,7 +183,7 @@ export function WorkoutSummaryPage() {
 
       <div className="mt-8 flex flex-wrap gap-2">
         <Button asChild>
-          <Link to="/workout">Done</Link>
+          <Link to={back.to}>Done</Link>
         </Button>
         <Button variant="outline" asChild>
           <Link to={`/workout/${s.sessionId}/edit`}>
@@ -166,7 +207,7 @@ export function WorkoutSummaryPage() {
           del.mutate(s.sessionId, {
             onSuccess: () => {
               toast.success('Workout deleted.');
-              navigate('/workout', { replace: true });
+              navigate(back.to, { replace: true });
             },
             onError: (e) => toast.error(e.message),
           })

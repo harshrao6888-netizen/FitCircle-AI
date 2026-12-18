@@ -10,8 +10,13 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Home', icon: House },
-  { to: '/workout', label: 'Workout', icon: Dumbbell, also: ['/routines', '/exercises'] },
-  { to: '/progress', label: 'Progress', icon: TrendingUp },
+  {
+    to: '/workout',
+    label: 'Workout',
+    icon: Dumbbell,
+    also: ['/routines', '/exercises', '/history'],
+  },
+  { to: '/progress', label: 'Progress', icon: TrendingUp, also: ['/records'] },
   { to: '/coach', label: 'AI Coach', icon: Bot },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ];

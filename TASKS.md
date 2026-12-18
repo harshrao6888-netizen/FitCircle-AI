@@ -68,12 +68,17 @@ Verified 2026-12-18: 80 unit + 38 integration tests pass; lint, typecheck and bu
 
 Verified 2026-12-18: 107 unit + 49 integration tests pass; lint, typecheck and build clean.
 
-## Phase 5 — History, PRs, progress ⏳
+## Phase 5 — History, PRs, progress ✅
 
-- ⏳ Workout history + detail
-- ⏳ Exercise performance page + charts
-- ⏳ PR calculation and recompute; records page
-- ⏳ Progress module + charts
+- ✅ Shared: `calc/records.ts` (all PR types from the PRD, recomputed from history, earlier-wins ties, reps at each weight capped at 50) and "new records at the time" for a session; `calc/progress.ts` (weight change, %, to target, period change); calendar helpers and period ranges
+- ✅ Records API: PR items recomputed after complete, edit (old ∪ new exercises) and delete; `newPrs` stored in the summary with `derivedState` repair on read; `GET /records` with the 10 most recent; `GET /exercises/:id/history` (paginated, with the PR item)
+- ✅ History API: `GET /workouts` on the sparse GSI with local-date filters (DST-aware UTC bounds) and cursors checked against the signed-in user
+- ✅ Progress API: one entry per date, no future dates, CRUD keeping the profile's current weight in step (newest point, falls back to the onboarding weight on delete), stats per period
+- ✅ Web: workout history (month groups, date filter, load more) and detail; new PRs on the summary; exercise page with records, metric chart and past-workouts table; records page; progress page (stats, 1W/1M/3M/All, weight chart with target line, measurement small multiples, entries list, log/edit/delete dialog in display units)
+- ✅ Tests: PR/progress/date unit tests; 13 integration tests (PR recompute on edit and delete, new PRs, history pagination and cursor isolation, progress current-weight rules); dialog and formatting tests; chart checked visually in light and dark
+- ⏳ If the best-effort PR recompute after a delete fails, PRs stay stale until that exercise's next workout or edit (no background job in the MVP)
+
+Verified 2026-12-18: 130 unit + 62 integration tests pass; lint, typecheck and build clean.
 
 ## Phase 6 — AI coach ⏳
 

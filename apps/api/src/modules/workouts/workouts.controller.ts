@@ -1,3 +1,4 @@
+import type { HistoryQuery } from '@fitcircle/shared';
 import type { Request, Response } from 'express';
 import { requireAuth } from '../../middleware/authenticate';
 import type { WorkoutsService, WorkoutUpdate } from './workouts.service';
@@ -11,6 +12,12 @@ export class WorkoutsController {
     const { userId } = requireAuth(req);
     const { routineId } = req.valid!.body as { routineId?: string };
     res.status(201).json({ data: await this.service.start(userId, routineId) });
+  };
+
+  list = async (req: Request, res: Response) => {
+    const { userId } = requireAuth(req);
+    const { items, nextCursor } = await this.service.list(userId, req.valid!.query as HistoryQuery);
+    res.json({ data: items, meta: nextCursor ? { nextCursor } : {} });
   };
 
   active = async (req: Request, res: Response) => {

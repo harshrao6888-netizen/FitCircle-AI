@@ -6,6 +6,7 @@ import type {
   Weekday,
   WorkoutStatus,
 } from '../constants/enums';
+import type { SessionRecord } from './progress';
 
 export interface Exercise {
   exerciseId: string;
@@ -86,6 +87,8 @@ export interface WorkoutSummary {
   totalReps: number;
   totalDurationSec: number;
   exercisesPerformed: number;
+  /** Records set in this workout (compared with earlier workouts only). */
+  newPrs?: SessionRecord[];
 }
 
 export interface WorkoutSession {
@@ -101,6 +104,8 @@ export interface WorkoutSession {
   notes?: string;
   exercises: WorkoutExercise[];
   summary?: WorkoutSummary;
+  /** 'pending' between completion and the PR recompute; repaired on the next read. */
+  derivedState?: 'pending' | 'ok';
   version: number;
   createdAt: string;
   updatedAt: string;

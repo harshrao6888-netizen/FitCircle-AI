@@ -20,6 +20,12 @@ import { ExercisesService } from './modules/exercises/exercises.service';
 import { goalsRouter } from './modules/goals/goals.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { profileRouter } from './modules/profile/profile.routes';
+import { ProgressRepository } from './modules/progress/progress.repository';
+import { progressRouter } from './modules/progress/progress.routes';
+import { ProgressService } from './modules/progress/progress.service';
+import { RecordsRepository } from './modules/records/records.repository';
+import { recordsRouter } from './modules/records/records.routes';
+import { RecordsService } from './modules/records/records.service';
 import { RoutinesRepository } from './modules/routines/routines.repository';
 import { routinesRouter } from './modules/routines/routines.routes';
 import { RoutinesService } from './modules/routines/routines.service';
@@ -84,7 +90,14 @@ export function createApp({ config, logger, db, verifier, identity }: AppDeps): 
     routinesRepo.isExerciseInActiveRoutine(userId, exerciseId),
   );
   const routines = new RoutinesService(routinesRepo, exercises);
-  const workouts = new WorkoutsService(new WorkoutsRepository(db), exercises, routines);
+  const workoutsRepo = new WorkoutsRepository(db);
+  const records = new RecordsService(
+    new RecordsRepository(db),
+    exercises,
+    async (userId) => (await workoutsRepo.getUserState(userId))?.timezone ?? 'UTC',
+  );
+  const workouts = new WorkoutsService(workoutsRepo, exercises, routines, records);
+  const progress = new ProgressService(new ProgressRepository(db));
 
   const api = express.Router();
   // Public
@@ -97,6 +110,8 @@ export function createApp({ config, logger, db, verifier, identity }: AppDeps): 
   api.use(exercisesRouter(exercises));
   api.use(routinesRouter(routines));
   api.use(workoutsRouter(workouts));
+  api.use(recordsRouter(records));
+  api.use(progressRouter(progress));
   api.use(accountRouter({ db, identity }));
   app.use(API_PREFIX, api);
 

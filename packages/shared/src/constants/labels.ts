@@ -1,3 +1,4 @@
+import type { RecordType } from '../calc/records';
 import type {
   DietaryPreference,
   Equipment,
@@ -77,4 +78,13 @@ export const WEEKDAY_LABELS: Record<Weekday, { short: string; long: string }> = 
   5: { short: 'Fri', long: 'Friday' },
   6: { short: 'Sat', long: 'Saturday' },
   7: { short: 'Sun', long: 'Sunday' },
+};
+
+export const RECORD_TYPE_LABELS: Record<RecordType, string> = {
+  heaviestSet: 'Heaviest set',
+  bestSessionVolume: 'Best session volume',
+  maxRepsInSet: 'Most reps in a set',
+  maxSessionReps: 'Most reps in a session',
+  longestSet: 'Longest set',
+  longestSessionDuration: 'Longest total time',
 };

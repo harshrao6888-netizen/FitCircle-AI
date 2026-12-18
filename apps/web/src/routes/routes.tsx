@@ -10,7 +10,9 @@ import { RoutineEditorPage } from '@/features/routines/RoutineEditorPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
+import { HistoryPage } from '@/features/history/HistoryPage';
 import { ProgressPage } from '@/features/progress/ProgressPage';
+import { RecordsPage } from '@/features/records/RecordsPage';
 import { ActiveWorkoutPage } from '@/features/workout/ActiveWorkoutPage';
 import { EditWorkoutPage } from '@/features/workout/EditWorkoutPage';
 import { WorkoutPage } from '@/features/workout/WorkoutPage';
@@ -58,6 +60,9 @@ export const routes: RouteObject[] = [
               { path: 'exercises', element: <ExerciseLibraryPage /> },
               { path: 'exercises/:id', element: <ExerciseDetailPage /> },
               { path: 'progress', element: <ProgressPage /> },
+              { path: 'records', element: <RecordsPage /> },
+              { path: 'history', element: <HistoryPage /> },
+              { path: 'history/:id', element: <WorkoutSummaryPage /> },
               { path: 'coach', element: <CoachPage /> },
               { path: 'profile', element: <ProfilePage /> },
               { path: '*', element: <NotFoundPage /> },

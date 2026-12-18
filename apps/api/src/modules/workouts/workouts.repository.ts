@@ -8,6 +8,7 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import type { Database } from '../../database/client';
+import type { SessionRecord } from '@fitcircle/shared';
 import type { HistoryItem, SessionItem, UserWorkoutState } from './workouts.types';
 
 const isCancelled = (err: unknown) =>
@@ -276,5 +277,55 @@ export class WorkoutsRepository {
       }),
     );
     return res.Items?.[0] as HistoryItem | undefined;
+  }
+
+  /** Store derived results (session records) unless the workout changed meanwhile. */
+  async setDerived(
+    userId: string,
+    session: { sessionId: string; version: number },
+    newPrs: SessionRecord[],
+  ): Promise<boolean> {
+    try {
+      await this.db.doc.send(
+        new UpdateCommand({
+          TableName: this.t.WorkoutSessions,
+          Key: { userId, sessionId: session.sessionId },
+          UpdateExpression: 'SET summary.newPrs = :p, derivedState = :ok',
+          ConditionExpression: '#s = :done AND #v = :v',
+          ExpressionAttributeNames: { '#s': 'status', '#v': 'version' },
+          ExpressionAttributeValues: {
+            ':p': newPrs,
+            ':ok': 'ok',
+            ':done': 'completed',
+            ':v': session.version,
+          },
+        }),
+      );
+      return true;
+    } catch (err) {
+      if (isCancelled(err)) return false;
+      throw err;
+    }
+  }
+
+  /** Completed workouts, newest first, within UTC completion bounds (AP17, sparse GSI1). */
+  async listCompleted(
+    userId: string,
+    bounds: { start: string; end: string },
+    limit: number,
+    startKey?: Record<string, unknown>,
+  ): Promise<{ items: SessionItem[]; lastKey?: Record<string, unknown> }> {
+    const res = await this.db.doc.send(
+      new QueryCommand({
+        TableName: this.t.WorkoutSessions,
+        IndexName: 'GSI1',
+        KeyConditionExpression: 'userId = :u AND completedAt BETWEEN :a AND :b',
+        ExpressionAttributeValues: { ':u': userId, ':a': bounds.start, ':b': bounds.end },
+        ScanIndexForward: false,
+        Limit: limit,
+        ExclusiveStartKey: startKey,
+      }),
+    );
+    return { items: (res.Items ?? []) as SessionItem[], lastKey: res.LastEvaluatedKey };
   }
 }

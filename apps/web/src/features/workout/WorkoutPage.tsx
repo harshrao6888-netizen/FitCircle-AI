@@ -1,5 +1,14 @@
 import { WEEKDAY_LABELS, WEEKDAYS, type Routine } from '@fitcircle/shared';
-import { BookOpen, CalendarDays, ClipboardList, Play, Plus, Timer } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  History,
+  Play,
+  Plus,
+  Timer,
+  Trophy,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -242,6 +251,18 @@ export function WorkoutPage() {
               <Link to="/exercises">Open library</Link>
             </Button>
           </Card>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+            <Button variant="outline" asChild className="h-12 justify-start">
+              <Link to="/history">
+                <History /> History
+              </Link>
+            </Button>
+            <Button variant="outline" asChild className="h-12 justify-start">
+              <Link to="/records">
+                <Trophy /> Records
+              </Link>
+            </Button>
+          </div>
         </aside>
       </div>
 

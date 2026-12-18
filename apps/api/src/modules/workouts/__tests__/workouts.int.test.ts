@@ -209,7 +209,9 @@ describe('workouts API', () => {
       totalReps: 38,
       totalDurationSec: 0,
       exercisesPerformed: 2,
+      newPrs: [],
     });
+    expect(done.derivedState).toBe('ok');
     expect(done.completedAt).toBeDefined();
     expect(done.durationSec).toBeGreaterThanOrEqual(0);
 

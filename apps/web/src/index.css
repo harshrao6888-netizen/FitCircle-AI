@@ -57,7 +57,7 @@
   --border: oklch(0.3 0.01 260);
   --input: oklch(0.32 0.01 260);
   --ring: oklch(0.86 0.2 128);
-  --chart-1: oklch(0.86 0.2 128);
+  --chart-1: oklch(0.68 0.18 132); /* validated: dark lightness band, 3:1 on card */
   --chart-2: oklch(0.7 0.14 250);
   --chart-3: oklch(0.8 0.15 75);
   --chart-4: oklch(0.7 0.18 330);

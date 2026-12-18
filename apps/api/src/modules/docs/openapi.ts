@@ -11,6 +11,11 @@ import {
   routineDuplicateSchema,
   routineListQuerySchema,
   routineUpdateSchema,
+  historyQuerySchema,
+  progressCreateSchema,
+  progressListQuerySchema,
+  progressUpdateSchema,
+  recordsQuerySchema,
   workoutCompleteSchema,
   workoutStartSchema,
   workoutUpdateSchema,
@@ -20,6 +25,7 @@ import { exerciseParamsSchema } from '../exercises/exercises.schemas';
 import { goalParamsSchema } from '../goals/goals.schemas';
 import { healthQuerySchema } from '../health/health.schemas';
 import { routineParamsSchema } from '../routines/routines.schemas';
+import { progressParamsSchema } from '../progress/progress.schemas';
 import { workoutParamsSchema } from '../workouts/workouts.schemas';
 
 interface RouteDoc {
@@ -177,6 +183,14 @@ export const ROUTES: RouteDoc[] = [
     success: [201, 'Copy'],
   },
   {
+    method: 'get',
+    path: '/workouts',
+    summary: 'Completed workouts, newest first (local-date filter, cursor paginated)',
+    tag: 'Workouts',
+    query: historyQuerySchema,
+    success: [200, 'Workout list items; meta.nextCursor when there are more'],
+  },
+  {
     method: 'post',
     path: '/workouts',
     summary:
@@ -232,6 +246,56 @@ export const ROUTES: RouteDoc[] = [
     summary: 'Delete a completed or discarded workout and its history',
     tag: 'Workouts',
     params: workoutParamsSchema,
+    success: [204, 'Deleted'],
+  },
+  {
+    method: 'get',
+    path: '/exercises/{id}/history',
+    summary: 'Past performances of an exercise, newest first, plus its PR item',
+    tag: 'Records',
+    params: exerciseParamsSchema,
+    query: historyQuerySchema,
+    success: [200, '{ entries, record }; meta.nextCursor when there are more'],
+  },
+  {
+    method: 'get',
+    path: '/records',
+    summary: 'Personal records per exercise plus the 10 most recent',
+    tag: 'Records',
+    query: recordsQuerySchema,
+    success: [200, '{ records, recent }'],
+  },
+  {
+    method: 'get',
+    path: '/progress',
+    summary: 'Weight and measurement entries for a period, with stats',
+    tag: 'Progress',
+    query: progressListQuerySchema,
+    success: [200, '{ entries, stats, from?, to }'],
+  },
+  {
+    method: 'post',
+    path: '/progress',
+    summary: 'Log weight (one entry per date; 409 if the date exists)',
+    tag: 'Progress',
+    body: progressCreateSchema,
+    success: [201, 'Entry'],
+  },
+  {
+    method: 'patch',
+    path: '/progress/{date}',
+    summary: 'Update an entry (null clears an optional field)',
+    tag: 'Progress',
+    params: progressParamsSchema,
+    body: progressUpdateSchema,
+    success: [200, 'Entry'],
+  },
+  {
+    method: 'delete',
+    path: '/progress/{date}',
+    summary: 'Delete an entry',
+    tag: 'Progress',
+    params: progressParamsSchema,
     success: [204, 'Deleted'],
   },
   {
