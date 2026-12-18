@@ -1,1 +1,830 @@
-[]
+[
+  {
+    "exerciseId": "sys_barbell-bench-press",
+    "name": "Barbell Bench Press",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["triceps", "shoulders"],
+    "equipment": "barbell",
+    "instructions": "Lie on a flat bench with eyes under the bar. Grip slightly wider than shoulders, lower the bar to mid-chest with control, then press up until arms are straight. Keep feet planted and shoulder blades pinched.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_incline-barbell-bench-press",
+    "name": "Incline Barbell Bench Press",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["shoulders", "triceps"],
+    "equipment": "barbell",
+    "instructions": "Set the bench to 30–45°. Lower the bar to the upper chest with elbows slightly tucked, then press back up over the shoulders.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_decline-barbell-bench-press",
+    "name": "Decline Barbell Bench Press",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["triceps"],
+    "equipment": "barbell",
+    "instructions": "Secure your legs on a decline bench. Lower the bar to the lower chest and press up, keeping wrists stacked over elbows.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_dumbbell-bench-press",
+    "name": "Dumbbell Bench Press",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["triceps", "shoulders"],
+    "equipment": "dumbbell",
+    "instructions": "Lie flat holding dumbbells at chest level. Press them up until arms are extended, then lower slowly until you feel a stretch in the chest.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_incline-dumbbell-press",
+    "name": "Incline Dumbbell Press",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["shoulders", "triceps"],
+    "equipment": "dumbbell",
+    "instructions": "On a 30–45° incline, press the dumbbells up over the upper chest and lower them under control to chest height.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_dumbbell-fly",
+    "name": "Dumbbell Fly",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["shoulders"],
+    "equipment": "dumbbell",
+    "instructions": "Lie flat with dumbbells above the chest and a slight bend in the elbows. Open the arms in a wide arc until you feel a stretch, then bring them back together.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_cable-crossover",
+    "name": "Cable Crossover",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["shoulders"],
+    "equipment": "cable",
+    "instructions": "Stand between high pulleys with a slight forward lean. Bring the handles down and together in front of you, squeeze the chest, then return slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_machine-chest-press",
+    "name": "Machine Chest Press",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["triceps", "shoulders"],
+    "equipment": "machine",
+    "instructions": "Adjust the seat so handles are at mid-chest. Press forward until arms are nearly straight, then return with control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_pec-deck",
+    "name": "Pec Deck",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["shoulders"],
+    "equipment": "machine",
+    "instructions": "Sit tall with forearms or hands on the pads. Bring the arms together in front of the chest, pause, then open slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_push-up",
+    "name": "Push-up",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["triceps", "shoulders", "core"],
+    "equipment": "bodyweight",
+    "instructions": "Hands slightly wider than shoulders, body in a straight line. Lower the chest to just above the floor, then push back up without letting the hips sag.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_chest-dip",
+    "name": "Chest Dip",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": ["triceps", "shoulders"],
+    "equipment": "bodyweight",
+    "instructions": "On parallel bars, lean the torso forward and lower until the shoulders are slightly below the elbows, then press back up.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_deadlift",
+    "name": "Deadlift",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["legs", "core"],
+    "equipment": "barbell",
+    "instructions": "Stand with mid-foot under the bar. Hinge to grip it, brace the core, and stand up by driving through the floor with a flat back. Lower by hinging at the hips.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_pull-up",
+    "name": "Pull-up",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["biceps"],
+    "equipment": "bodyweight",
+    "instructions": "Hang from a bar with an overhand grip slightly wider than shoulders. Pull until the chin clears the bar, then lower fully under control.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_chin-up",
+    "name": "Chin-up",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["biceps"],
+    "equipment": "bodyweight",
+    "instructions": "Hang with an underhand, shoulder-width grip. Pull the chest toward the bar, then lower to a full hang.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_lat-pulldown",
+    "name": "Lat Pulldown",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["biceps"],
+    "equipment": "cable",
+    "instructions": "Sit with thighs under the pads and grip the bar wide. Pull it to the upper chest by driving the elbows down, then let it rise slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_seated-cable-row",
+    "name": "Seated Cable Row",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["biceps"],
+    "equipment": "cable",
+    "instructions": "Sit tall with a slight knee bend. Pull the handle to the stomach, squeezing the shoulder blades together, then extend the arms without rounding.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_barbell-row",
+    "name": "Barbell Row",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["biceps", "core"],
+    "equipment": "barbell",
+    "instructions": "Hinge forward with a flat back and the bar hanging at arm's length. Row it to the lower ribs, pause, and lower under control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_dumbbell-row",
+    "name": "Dumbbell Row",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["biceps"],
+    "equipment": "dumbbell",
+    "instructions": "Support one hand and knee on a bench. Row the dumbbell toward the hip, keeping the elbow close, then lower to a full stretch.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_t-bar-row",
+    "name": "T-Bar Row",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["biceps"],
+    "equipment": "barbell",
+    "instructions": "Straddle the bar with a flat back and hinge forward. Row the handle to the chest and lower with control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_straight-arm-pulldown",
+    "name": "Straight-Arm Pulldown",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["core"],
+    "equipment": "cable",
+    "instructions": "Facing a high pulley, keep the arms almost straight and sweep the bar down to the thighs using the lats, then return slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_back-extension",
+    "name": "Back Extension",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["legs"],
+    "equipment": "bodyweight",
+    "instructions": "Set the pad at hip level. Lower the torso with a neutral spine, then raise it until your body forms a straight line.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_inverted-row",
+    "name": "Inverted Row",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["biceps", "core"],
+    "equipment": "bodyweight",
+    "instructions": "Hang under a bar or rings with a straight body and heels on the floor. Pull the chest to the bar and lower slowly.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_barbell-shrug",
+    "name": "Barbell Shrug",
+    "primaryMuscle": "back",
+    "secondaryMuscles": ["shoulders"],
+    "equipment": "barbell",
+    "instructions": "Hold the bar at arm's length. Lift the shoulders straight up toward the ears, pause, and lower without rolling them.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_overhead-press",
+    "name": "Overhead Press",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": ["triceps", "core"],
+    "equipment": "barbell",
+    "instructions": "Stand with the bar at the front of the shoulders. Brace and press it overhead until the arms lock out, moving the head back slightly to clear the bar.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_seated-dumbbell-press",
+    "name": "Seated Dumbbell Shoulder Press",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": ["triceps"],
+    "equipment": "dumbbell",
+    "instructions": "Sit upright with dumbbells at shoulder height. Press overhead until the arms are extended, then lower to ear level.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_arnold-press",
+    "name": "Arnold Press",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": ["triceps"],
+    "equipment": "dumbbell",
+    "instructions": "Start with palms facing you at shoulder height. Rotate the palms forward as you press overhead, then reverse on the way down.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_lateral-raise",
+    "name": "Lateral Raise",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": [],
+    "equipment": "dumbbell",
+    "instructions": "Stand with dumbbells at your sides. Raise them out to shoulder height with a slight elbow bend, then lower slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_cable-lateral-raise",
+    "name": "Cable Lateral Raise",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": [],
+    "equipment": "cable",
+    "instructions": "Stand side-on to a low pulley. Raise the handle across and out to shoulder height, then lower with control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_front-raise",
+    "name": "Front Raise",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": [],
+    "equipment": "dumbbell",
+    "instructions": "Hold dumbbells in front of the thighs. Raise them straight in front to shoulder height and lower slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_rear-delt-fly",
+    "name": "Rear Delt Fly",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": ["back"],
+    "equipment": "dumbbell",
+    "instructions": "Hinge forward with a flat back. Raise the dumbbells out to the sides, leading with the elbows, and squeeze the upper back.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_face-pull",
+    "name": "Face Pull",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": ["back"],
+    "equipment": "cable",
+    "instructions": "Using a rope at face height, pull toward the forehead with elbows high and rotate the hands back. Return slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_upright-row",
+    "name": "Upright Row",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": ["back"],
+    "equipment": "barbell",
+    "instructions": "Hold the bar with a shoulder-width grip. Pull it up along the body to chest height, elbows leading, then lower.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_machine-shoulder-press",
+    "name": "Machine Shoulder Press",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": ["triceps"],
+    "equipment": "machine",
+    "instructions": "Adjust the seat so handles start at shoulder height. Press overhead and return under control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_barbell-curl",
+    "name": "Barbell Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [],
+    "equipment": "barbell",
+    "instructions": "Stand with an underhand grip. Curl the bar toward the shoulders keeping the elbows by your sides, then lower fully.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_dumbbell-curl",
+    "name": "Dumbbell Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [],
+    "equipment": "dumbbell",
+    "instructions": "Hold dumbbells with palms forward. Curl them up without swinging, squeeze at the top, and lower slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_hammer-curl",
+    "name": "Hammer Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [],
+    "equipment": "dumbbell",
+    "instructions": "Hold dumbbells with palms facing each other. Curl up keeping the neutral grip, then lower under control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_preacher-curl",
+    "name": "Preacher Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [],
+    "equipment": "barbell",
+    "instructions": "Rest the upper arms on the preacher pad. Curl the bar up, then lower until the arms are almost straight.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_incline-dumbbell-curl",
+    "name": "Incline Dumbbell Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [],
+    "equipment": "dumbbell",
+    "instructions": "Sit back on an incline bench with arms hanging. Curl the dumbbells up without moving the upper arms.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_cable-curl",
+    "name": "Cable Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [],
+    "equipment": "cable",
+    "instructions": "Face a low pulley with a straight bar. Curl it toward the shoulders and lower slowly, keeping the elbows fixed.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_concentration-curl",
+    "name": "Concentration Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [],
+    "equipment": "dumbbell",
+    "instructions": "Sit with an elbow braced against the inner thigh. Curl the dumbbell to the shoulder and lower fully.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_ez-bar-curl",
+    "name": "EZ-Bar Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [],
+    "equipment": "barbell",
+    "instructions": "Grip the angled parts of an EZ bar. Curl up keeping elbows close to the body, then lower with control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_tricep-pushdown",
+    "name": "Tricep Pushdown",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": [],
+    "equipment": "cable",
+    "instructions": "Facing a high pulley, keep elbows pinned to your sides and push the bar down until the arms are straight. Let it rise slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_rope-pushdown",
+    "name": "Rope Pushdown",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": [],
+    "equipment": "cable",
+    "instructions": "Use a rope attachment and push down, spreading the rope ends at the bottom. Return with control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_overhead-tricep-extension",
+    "name": "Overhead Tricep Extension",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": [],
+    "equipment": "dumbbell",
+    "instructions": "Hold one dumbbell overhead with both hands. Lower it behind the head by bending the elbows, then extend back up.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_skull-crusher",
+    "name": "Skull Crusher",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": [],
+    "equipment": "barbell",
+    "instructions": "Lie flat holding an EZ bar over the chest. Bend the elbows to lower it toward the forehead, then extend the arms.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_close-grip-bench-press",
+    "name": "Close-Grip Bench Press",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": ["chest", "shoulders"],
+    "equipment": "barbell",
+    "instructions": "Grip the bar about shoulder-width. Lower it to the lower chest with elbows tucked and press up.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_tricep-dip",
+    "name": "Tricep Dip",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": ["chest", "shoulders"],
+    "equipment": "bodyweight",
+    "instructions": "On parallel bars with an upright torso, lower until the elbows reach about 90°, then press back up.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_dumbbell-kickback",
+    "name": "Dumbbell Kickback",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": [],
+    "equipment": "dumbbell",
+    "instructions": "Hinge forward with the upper arm parallel to the floor. Extend the forearm back until straight, then return.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_diamond-push-up",
+    "name": "Diamond Push-up",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": ["chest"],
+    "equipment": "bodyweight",
+    "instructions": "Form a diamond with the hands under the chest. Lower with elbows close to the body and push back up.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_back-squat",
+    "name": "Barbell Back Squat",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["core"],
+    "equipment": "barbell",
+    "instructions": "Rest the bar on the upper back. Brace, sit the hips back and down until thighs are at least parallel, then drive up through the whole foot.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_front-squat",
+    "name": "Front Squat",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["core"],
+    "equipment": "barbell",
+    "instructions": "Hold the bar on the front of the shoulders with elbows high. Squat down keeping the torso upright, then stand up.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_leg-press",
+    "name": "Leg Press",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": [],
+    "equipment": "machine",
+    "instructions": "Place feet shoulder-width on the platform. Lower until knees reach about 90° without the lower back lifting, then press up.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_romanian-deadlift",
+    "name": "Romanian Deadlift",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["back"],
+    "equipment": "barbell",
+    "instructions": "Hold the bar at hip height. Push the hips back with a slight knee bend, lowering until you feel a hamstring stretch, then stand tall.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_leg-extension",
+    "name": "Leg Extension",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": [],
+    "equipment": "machine",
+    "instructions": "Sit with the pad on the lower shins. Extend the knees until the legs are straight, pause, and lower slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_lying-leg-curl",
+    "name": "Lying Leg Curl",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": [],
+    "equipment": "machine",
+    "instructions": "Lie face down with the pad above the heels. Curl the heels toward the glutes, then lower under control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_seated-leg-curl",
+    "name": "Seated Leg Curl",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": [],
+    "equipment": "machine",
+    "instructions": "Sit with the pad behind the lower legs. Curl down and back as far as comfortable, then return slowly.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_walking-lunge",
+    "name": "Walking Lunge",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["core"],
+    "equipment": "dumbbell",
+    "instructions": "Holding dumbbells, step forward and lower until both knees are near 90°. Push through the front heel into the next step.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_bulgarian-split-squat",
+    "name": "Bulgarian Split Squat",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["core"],
+    "equipment": "dumbbell",
+    "instructions": "Rest the back foot on a bench. Lower until the front thigh is about parallel, then drive up through the front foot.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_hip-thrust",
+    "name": "Hip Thrust",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["core"],
+    "equipment": "barbell",
+    "instructions": "Rest the upper back on a bench with a padded bar over the hips. Drive the hips up until the body is flat, squeeze the glutes, and lower.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_goblet-squat",
+    "name": "Goblet Squat",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["core"],
+    "equipment": "dumbbell",
+    "instructions": "Hold a dumbbell or kettlebell at the chest. Squat down between the knees with an upright torso, then stand.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_standing-calf-raise",
+    "name": "Standing Calf Raise",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": [],
+    "equipment": "machine",
+    "instructions": "With the balls of the feet on a platform, lower the heels for a stretch, then rise as high as possible.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_seated-calf-raise",
+    "name": "Seated Calf Raise",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": [],
+    "equipment": "machine",
+    "instructions": "Sit with the pad on the lower thighs. Lower the heels, then press up onto the toes and pause.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_hack-squat",
+    "name": "Hack Squat",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": [],
+    "equipment": "machine",
+    "instructions": "Stand on the platform with shoulders under the pads. Lower until thighs are about parallel, then press up.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_bodyweight-squat",
+    "name": "Bodyweight Squat",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["core"],
+    "equipment": "bodyweight",
+    "instructions": "Feet shoulder-width apart, arms forward. Sit down and back until thighs are parallel, then stand up.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_step-up",
+    "name": "Step-up",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["core"],
+    "equipment": "dumbbell",
+    "instructions": "Holding dumbbells, step onto a box with one foot and drive up until standing. Step down with control and alternate.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_sumo-deadlift",
+    "name": "Sumo Deadlift",
+    "primaryMuscle": "legs",
+    "secondaryMuscles": ["back", "core"],
+    "equipment": "barbell",
+    "instructions": "Take a wide stance with toes out and grip inside the knees. Keep the chest up and push the floor away to stand.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_plank",
+    "name": "Plank",
+    "primaryMuscle": "core",
+    "secondaryMuscles": ["shoulders"],
+    "equipment": "bodyweight",
+    "instructions": "Support yourself on forearms and toes with a straight line from head to heels. Brace the abs and hold without letting the hips sag.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_side-plank",
+    "name": "Side Plank",
+    "primaryMuscle": "core",
+    "secondaryMuscles": ["shoulders"],
+    "equipment": "bodyweight",
+    "instructions": "Lie on one side and lift the hips onto the forearm and feet. Hold a straight line, then switch sides.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_crunch",
+    "name": "Crunch",
+    "primaryMuscle": "core",
+    "secondaryMuscles": [],
+    "equipment": "bodyweight",
+    "instructions": "Lie on your back with knees bent. Curl the shoulders off the floor using the abs, then lower slowly.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_hanging-leg-raise",
+    "name": "Hanging Leg Raise",
+    "primaryMuscle": "core",
+    "secondaryMuscles": [],
+    "equipment": "bodyweight",
+    "instructions": "Hang from a bar. Raise the legs to hip height or higher without swinging, then lower under control.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_cable-crunch",
+    "name": "Cable Crunch",
+    "primaryMuscle": "core",
+    "secondaryMuscles": [],
+    "equipment": "cable",
+    "instructions": "Kneel facing a high pulley holding a rope by your head. Crunch down by flexing the spine, then return.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_russian-twist",
+    "name": "Russian Twist",
+    "primaryMuscle": "core",
+    "secondaryMuscles": [],
+    "equipment": "bodyweight",
+    "instructions": "Sit leaning back with feet raised. Rotate the torso side to side; count each side as one rep.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_ab-wheel-rollout",
+    "name": "Ab Wheel Rollout",
+    "primaryMuscle": "core",
+    "secondaryMuscles": ["shoulders"],
+    "equipment": "other",
+    "instructions": "Kneel holding an ab wheel. Roll forward as far as you can with a braced core, then pull back to the start.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_dead-bug",
+    "name": "Dead Bug",
+    "primaryMuscle": "core",
+    "secondaryMuscles": [],
+    "equipment": "bodyweight",
+    "instructions": "Lie on your back with arms and knees up. Lower opposite arm and leg while keeping the lower back flat, then switch.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_bicycle-crunch",
+    "name": "Bicycle Crunch",
+    "primaryMuscle": "core",
+    "secondaryMuscles": [],
+    "equipment": "bodyweight",
+    "instructions": "Lie on your back and bring opposite elbow toward opposite knee while extending the other leg. Alternate sides.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_mountain-climber",
+    "name": "Mountain Climber",
+    "primaryMuscle": "core",
+    "secondaryMuscles": ["full_body"],
+    "equipment": "bodyweight",
+    "instructions": "From a high plank, drive the knees toward the chest one at a time at a steady pace.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_treadmill-run",
+    "name": "Treadmill Run",
+    "primaryMuscle": "cardio",
+    "secondaryMuscles": ["legs"],
+    "equipment": "machine",
+    "instructions": "Run at a pace you can sustain. Increase speed or incline gradually as fitness improves.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_treadmill-walk",
+    "name": "Incline Treadmill Walk",
+    "primaryMuscle": "cardio",
+    "secondaryMuscles": ["legs"],
+    "equipment": "machine",
+    "instructions": "Walk briskly on an incline without holding the handrails, keeping an upright posture.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_stationary-bike",
+    "name": "Stationary Bike",
+    "primaryMuscle": "cardio",
+    "secondaryMuscles": ["legs"],
+    "equipment": "machine",
+    "instructions": "Set the seat so the knee is slightly bent at the bottom of the pedal stroke and cycle at a steady effort.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_rowing-machine",
+    "name": "Rowing Machine",
+    "primaryMuscle": "cardio",
+    "secondaryMuscles": ["back", "legs"],
+    "equipment": "machine",
+    "instructions": "Drive with the legs first, then lean back slightly and pull the handle to the lower ribs. Reverse the order to return.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_elliptical",
+    "name": "Elliptical",
+    "primaryMuscle": "cardio",
+    "secondaryMuscles": ["legs"],
+    "equipment": "machine",
+    "instructions": "Keep an upright posture and move at a steady rhythm, using the handles to involve the arms.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_stair-climber",
+    "name": "Stair Climber",
+    "primaryMuscle": "cardio",
+    "secondaryMuscles": ["legs"],
+    "equipment": "machine",
+    "instructions": "Climb at a steady pace with a tall posture, using the handrails only for balance.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_jump-rope",
+    "name": "Jump Rope",
+    "primaryMuscle": "cardio",
+    "secondaryMuscles": ["legs"],
+    "equipment": "other",
+    "instructions": "Jump with small hops on the balls of the feet, turning the rope with the wrists.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_outdoor-run",
+    "name": "Outdoor Run",
+    "primaryMuscle": "cardio",
+    "secondaryMuscles": ["legs"],
+    "equipment": "bodyweight",
+    "instructions": "Run at a conversational or target pace with relaxed shoulders and a quick, light stride.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_burpee",
+    "name": "Burpee",
+    "primaryMuscle": "full_body",
+    "secondaryMuscles": ["chest", "legs", "core"],
+    "equipment": "bodyweight",
+    "instructions": "From standing, drop to a squat, kick the feet back to a plank, return the feet, and jump up.",
+    "trackingType": "bodyweight_reps"
+  },
+  {
+    "exerciseId": "sys_kettlebell-swing",
+    "name": "Kettlebell Swing",
+    "primaryMuscle": "full_body",
+    "secondaryMuscles": ["legs", "back", "core"],
+    "equipment": "kettlebell",
+    "instructions": "Hinge at the hips and swing the kettlebell between the legs, then snap the hips forward to float it to chest height.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_clean-and-press",
+    "name": "Clean and Press",
+    "primaryMuscle": "full_body",
+    "secondaryMuscles": ["shoulders", "legs", "back"],
+    "equipment": "barbell",
+    "instructions": "Pull the bar from the floor to the shoulders in one motion, then press it overhead. Lower with control.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_thruster",
+    "name": "Thruster",
+    "primaryMuscle": "full_body",
+    "secondaryMuscles": ["legs", "shoulders"],
+    "equipment": "barbell",
+    "instructions": "Front squat down, then drive up and use the momentum to press the bar overhead in one movement.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_power-clean",
+    "name": "Power Clean",
+    "primaryMuscle": "full_body",
+    "secondaryMuscles": ["legs", "back"],
+    "equipment": "barbell",
+    "instructions": "Pull the bar explosively from the floor and catch it on the front of the shoulders in a partial squat.",
+    "trackingType": "weight_reps"
+  },
+  {
+    "exerciseId": "sys_farmers-walk",
+    "name": "Farmer's Walk",
+    "primaryMuscle": "full_body",
+    "secondaryMuscles": ["back", "core"],
+    "equipment": "dumbbell",
+    "instructions": "Hold heavy dumbbells at your sides and walk with a tall posture and braced core.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_battle-ropes",
+    "name": "Battle Ropes",
+    "primaryMuscle": "full_body",
+    "secondaryMuscles": ["shoulders", "core"],
+    "equipment": "other",
+    "instructions": "Hold a rope end in each hand and make alternating waves with a slight squat and braced core.",
+    "trackingType": "duration"
+  },
+  {
+    "exerciseId": "sys_dumbbell-snatch",
+    "name": "Dumbbell Snatch",
+    "primaryMuscle": "full_body",
+    "secondaryMuscles": ["shoulders", "legs"],
+    "equipment": "dumbbell",
+    "instructions": "Hinge with a dumbbell between the feet, then drive explosively and pull it overhead in one movement.",
+    "trackingType": "weight_reps"
+  }
+]

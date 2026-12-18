@@ -1,0 +1,267 @@
+import {
+  accountDeleteSchema,
+  exerciseCreateSchema,
+  exerciseListQuerySchema,
+  exerciseUpdateSchema,
+  goalCreateSchema,
+  goalUpdateSchema,
+  onboardingSchema,
+  profileUpdateSchema,
+  routineCreateSchema,
+  routineDuplicateSchema,
+  routineListQuerySchema,
+  routineUpdateSchema,
+} from '@fitcircle/shared';
+import { z } from 'zod';
+import { exerciseParamsSchema } from '../exercises/exercises.schemas';
+import { goalParamsSchema } from '../goals/goals.schemas';
+import { healthQuerySchema } from '../health/health.schemas';
+import { routineParamsSchema } from '../routines/routines.schemas';
+
+interface RouteDoc {
+  method: 'get' | 'post' | 'patch' | 'delete';
+  path: string;
+  summary: string;
+  tag: string;
+  auth?: boolean;
+  params?: z.ZodObject;
+  query?: z.ZodObject;
+  body?: z.ZodType;
+  /** Success status and description. Response bodies follow the `{ data, meta }` envelope. */
+  success: [number, string];
+}
+
+/** Keep in step with the routers; a test checks every mounted route is documented. */
+export const ROUTES: RouteDoc[] = [
+  {
+    method: 'get',
+    path: '/health',
+    summary: 'Liveness check',
+    tag: 'System',
+    auth: false,
+    query: healthQuerySchema,
+    success: [200, 'Healthy'],
+  },
+  {
+    method: 'get',
+    path: '/profile',
+    summary: 'Get my profile (404 before onboarding)',
+    tag: 'Profile',
+    success: [200, 'Profile'],
+  },
+  {
+    method: 'patch',
+    path: '/profile',
+    summary: 'Onboard (first call, full payload) or update my profile',
+    tag: 'Profile',
+    body: z.union([onboardingSchema, profileUpdateSchema]),
+    success: [200, 'Profile (201 when onboarding creates it)'],
+  },
+  {
+    method: 'get',
+    path: '/goals',
+    summary: 'Goal history, newest first',
+    tag: 'Goals',
+    success: [200, 'Goals'],
+  },
+  {
+    method: 'post',
+    path: '/goals',
+    summary: 'Change goal (previous goal is superseded)',
+    tag: 'Goals',
+    body: goalCreateSchema,
+    success: [201, 'New active goal'],
+  },
+  {
+    method: 'patch',
+    path: '/goals/{id}',
+    summary: "Edit the active goal's target weight",
+    tag: 'Goals',
+    params: goalParamsSchema,
+    body: goalUpdateSchema,
+    success: [200, 'Goal'],
+  },
+  {
+    method: 'get',
+    path: '/exercises',
+    summary: 'Library + my custom exercises',
+    tag: 'Exercises',
+    query: exerciseListQuerySchema,
+    success: [200, 'Exercises'],
+  },
+  {
+    method: 'post',
+    path: '/exercises',
+    summary: 'Create a custom exercise',
+    tag: 'Exercises',
+    body: exerciseCreateSchema,
+    success: [201, 'Exercise'],
+  },
+  {
+    method: 'get',
+    path: '/exercises/{id}',
+    summary: 'Get an exercise',
+    tag: 'Exercises',
+    params: exerciseParamsSchema,
+    success: [200, 'Exercise'],
+  },
+  {
+    method: 'patch',
+    path: '/exercises/{id}',
+    summary: 'Update my custom exercise',
+    tag: 'Exercises',
+    params: exerciseParamsSchema,
+    body: exerciseUpdateSchema,
+    success: [200, 'Exercise'],
+  },
+  {
+    method: 'delete',
+    path: '/exercises/{id}',
+    summary: 'Archive my custom exercise',
+    tag: 'Exercises',
+    params: exerciseParamsSchema,
+    success: [204, 'Archived'],
+  },
+  {
+    method: 'get',
+    path: '/routines',
+    summary: 'List routines',
+    tag: 'Routines',
+    query: routineListQuerySchema,
+    success: [200, 'Routines'],
+  },
+  {
+    method: 'post',
+    path: '/routines',
+    summary: 'Create a routine',
+    tag: 'Routines',
+    body: routineCreateSchema,
+    success: [201, 'Routine'],
+  },
+  {
+    method: 'get',
+    path: '/routines/{id}',
+    summary: 'Get a routine',
+    tag: 'Routines',
+    params: routineParamsSchema,
+    success: [200, 'Routine'],
+  },
+  {
+    method: 'patch',
+    path: '/routines/{id}',
+    summary: 'Update a routine (optimistic version check)',
+    tag: 'Routines',
+    params: routineParamsSchema,
+    body: routineUpdateSchema,
+    success: [200, 'Routine'],
+  },
+  {
+    method: 'delete',
+    path: '/routines/{id}',
+    summary: 'Archive a routine',
+    tag: 'Routines',
+    params: routineParamsSchema,
+    success: [204, 'Archived'],
+  },
+  {
+    method: 'post',
+    path: '/routines/{id}/duplicate',
+    summary: 'Duplicate a routine',
+    tag: 'Routines',
+    params: routineParamsSchema,
+    body: routineDuplicateSchema,
+    success: [201, 'Copy'],
+  },
+  {
+    method: 'delete',
+    path: '/account',
+    summary: 'Delete my account and all data',
+    tag: 'Account',
+    body: accountDeleteSchema,
+    success: [204, 'Deleted'],
+  },
+];
+
+const jsonSchema = (schema: z.ZodType) =>
+  z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' });
+
+function parameters(schema: z.ZodObject | undefined, location: 'path' | 'query') {
+  if (!schema) return [];
+  const json = jsonSchema(schema) as { properties?: Record<string, object>; required?: string[] };
+  return Object.entries(json.properties ?? {}).map(([name, s]) => ({
+    name,
+    in: location,
+    required: location === 'path' || (json.required ?? []).includes(name),
+    schema: s,
+  }));
+}
+
+const errorResponse = {
+  description: 'Error',
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object',
+        properties: {
+          error: {
+            type: 'object',
+            properties: {
+              code: { type: 'string' },
+              message: { type: 'string' },
+              details: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: { path: { type: 'string' }, message: { type: 'string' } },
+                },
+              },
+              requestId: { type: 'string' },
+            },
+            required: ['code', 'message'],
+          },
+        },
+      },
+    },
+  },
+};
+
+export function buildOpenApi(version: string) {
+  const paths: Record<string, Record<string, unknown>> = {};
+  for (const r of ROUTES) {
+    paths[r.path] ??= {};
+    paths[r.path]![r.method] = {
+      summary: r.summary,
+      tags: [r.tag],
+      ...(r.auth === false ? { security: [] } : {}),
+      parameters: [...parameters(r.params, 'path'), ...parameters(r.query, 'query')],
+      ...(r.body
+        ? {
+            requestBody: {
+              required: true,
+              content: { 'application/json': { schema: jsonSchema(r.body) } },
+            },
+          }
+        : {}),
+      responses: {
+        [r.success[0]]: { description: r.success[1] },
+        default: errorResponse,
+      },
+    };
+  }
+  return {
+    openapi: '3.1.0',
+    info: {
+      title: 'FitCircle AI API',
+      version,
+      description:
+        'All endpoints except /health need a Cognito access token. Bodies use canonical units (kg, cm, seconds). ' +
+        'Success responses are `{ data, meta? }`; response types live in packages/shared/src/types.',
+    },
+    servers: [{ url: '/api/v1' }],
+    security: [{ bearerAuth: [] }],
+    components: {
+      securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+    },
+    paths,
+  };
+}

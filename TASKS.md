@@ -23,7 +23,7 @@ _Last updated: 2026-12-18_
 - ✅ CI workflow (format, lint, typecheck, unit + integration tests, build, audit)
 - ✅ API Dockerfile (multi-stage, non-root, healthcheck) — built and smoke-tested locally
 - ⏳ OpenAPI generation — deferred to Phase 2, when the first real endpoints and schemas exist
-- ⏳ Exercise seed catalogue — Phase 3 (seed script exists; catalogue file is empty)
+- ✅ Exercise seed catalogue — delivered in Phase 3
 
 Verified 2026-12-18: 35 unit tests + 3 integration tests pass; lint, typecheck, build and `pnpm audit --prod` clean.
 
@@ -40,15 +40,21 @@ Verified 2026-12-18: 35 unit tests + 3 integration tests pass; lint, typecheck, 
 - ✅ Tests: 8 token-rejection cases with locally signed JWTs, profile/goals/account integration tests (including user isolation), form/guard unit tests
 - ✅ Live login against the dev pool confirmed by user (2026-12-18)
 - ✅ Fixes from live testing: Cognito region derived from pool ID; first-login new-password challenge; specific messages for expired temporary password / disabled user
-- ⏳ OpenAPI generation — moved to Phase 3 alongside the larger exercise and routine contracts
+- ✅ OpenAPI generation — delivered in Phase 3
 
 Verified 2026-12-18: 67 unit + 20 integration tests pass; lint, typecheck and build clean.
 
-## Phase 3 — Exercises and routines ⏳
+## Phase 3 — Exercises and routines ✅
 
-- ⏳ Exercise seed data (~80–100)
-- ⏳ Exercises module (library, custom CRUD, search/filter)
-- ⏳ Routines module (CRUD, duplicate, archive, reorder, weekday schedule)
+- ✅ Seed catalogue: 92 system exercises (`sys_<slug>`), validated by schema on seed and in a unit test; seeding is idempotent
+- ✅ Exercises module: library (system + own custom, search, muscle and owner filters), custom create/edit/archive (limit 200), `trackingType` locked once used in history or an active routine, system exercises read-only (403)
+- ✅ Routines module: create/edit with optimistic `expectedVersion`, archive (clears days), duplicate, ordered exercises with per-type targets, one routine per weekday (assigning a day moves it atomically from the other routine), 50 active limit
+- ✅ OpenAPI 3.1 from shared Zod schemas: `docs/openapi.json` + dev-only `GET /api/v1/docs/openapi.json`; test checks every mounted route is documented
+- ✅ Web: Workout hub (today's routine by profile timezone, week strip, routines list with edit/duplicate/archive, archived view), routine editor (weekday chips with conflict notice, exercise picker with multi-select and inline custom exercise, sets/reps/weight in display units/duration/rest, reorder, unsaved-changes guard), exercise library and detail pages
+- ✅ Per-set targets (user request, 2026-12-18): each routine exercise holds 1–20 sets with their own reps/weight (or duration); add/remove sets, new sets copy the last one; routines saved earlier are expanded on read
+- ⏳ "Start workout" button is shown disabled until Phase 4
+
+Verified 2026-12-18: 80 unit + 38 integration tests pass; lint, typecheck and build clean.
 
 ## Phase 4 — Workout tracking ⏳
 

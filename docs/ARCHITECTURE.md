@@ -40,7 +40,7 @@ There are no load balancers, Redis, queues or microservices. A single instance i
 | IDs           | **ULID**                                                                                                                                     | Time-ordered, sortable as DynamoDB sort keys                                                       |
 | Dates         | `date-fns` + `date-fns-tz`                                                                                                                   | Timezone-aware calendar math                                                                       |
 | Testing       | Vitest, Supertest, Playwright                                                                                                                | DynamoDB Local for integration tests                                                               |
-| API docs      | OpenAPI 3.1 generated from shared Zod schemas                                                                                                | Served at `/api/v1/docs` in development only                                                       |
+| API docs      | OpenAPI 3.1 generated from shared Zod schemas                                                                                                | Served at `/api/v1/docs/openapi.json` outside production; committed as `docs/openapi.json`         |
 | Lint/format   | ESLint (typescript-eslint) + Prettier                                                                                                        |                                                                                                    |
 | IaC           | CloudFormation templates in `infrastructure/` _(Decision D10)_                                                                               |                                                                                                    |
 
@@ -212,14 +212,15 @@ The Amplify Auth `fetchAuthSession()` call supplies the access token for each AP
 
 ## 7. Architectural decision records (summary)
 
-| ADR | Decision                                                             | Reason                                                                       |
-| --- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 1   | Modular monolith, single EC2 container                               | Lowest operational overhead at 5–10 users                                    |
-| 2   | Multi-table DynamoDB plus an **ExerciseHistory projection** table    | Per-exercise history and PR recompute must not scan sessions _(D1)_          |
-| 3   | Full-document PATCH with optimistic `version` for sessions           | Simple, safe autosave and stale-write protection                             |
-| 4   | Snapshots of exercise and routine data in sessions                   | History immutable against routine or exercise edits                          |
-| 5   | Deterministic calculations in `packages/shared/calc`                 | Identical results in the UI and API, unit-testable, no AI arithmetic         |
-| 6   | Bearer tokens via Amplify Auth (localStorage) plus a strict CSP      | Avoids a BFF and cookie-session complexity _(D3)_                            |
-| 7   | SSE over `fetch` streaming (POST)                                    | Needs an Authorization header and a POST body, which EventSource cannot send |
-| 8   | In-memory `express-rate-limit` plus a DynamoDB-backed daily AI quota | Single instance, so no Redis needed. The quota must survive restarts         |
-| 9   | Context built by deterministic retrieval rules, no RAG or vector DB  | Meets the spec and is cheap, predictable and testable                        |
+| ADR | Decision                                                             | Reason                                                                                                  |
+| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | Modular monolith, single EC2 container                               | Lowest operational overhead at 5–10 users                                                               |
+| 2   | Multi-table DynamoDB plus an **ExerciseHistory projection** table    | Per-exercise history and PR recompute must not scan sessions _(D1)_                                     |
+| 3   | Full-document PATCH with optimistic `version` for sessions           | Simple, safe autosave and stale-write protection                                                        |
+| 4   | Snapshots of exercise and routine data in sessions                   | History immutable against routine or exercise edits                                                     |
+| 5   | Deterministic calculations in `packages/shared/calc`                 | Identical results in the UI and API, unit-testable, no AI arithmetic                                    |
+| 6   | Bearer tokens via Amplify Auth (localStorage) plus a strict CSP      | Avoids a BFF and cookie-session complexity _(D3)_                                                       |
+| 7   | SSE over `fetch` streaming (POST)                                    | Needs an Authorization header and a POST body, which EventSource cannot send                            |
+| 8   | In-memory `express-rate-limit` plus a DynamoDB-backed daily AI quota | Single instance, so no Redis needed. The quota must survive restarts                                    |
+| 9   | Context built by deterministic retrieval rules, no RAG or vector DB  | Meets the spec and is cheap, predictable and testable                                                   |
+| 10  | Routine targets are per set (`sets[]`), not one sets × reps × weight | Users plan pyramids and drop sets; matches the session `target` per set. Old items are expanded on read |

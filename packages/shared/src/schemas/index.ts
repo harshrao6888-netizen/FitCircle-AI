@@ -1,2 +1,4 @@
 export * from './common';
 export * from './profile';
+export * from './exercises';
+export * from './routines';

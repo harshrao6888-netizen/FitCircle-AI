@@ -40,3 +40,22 @@ export type WorkoutStatus = (typeof WORKOUT_STATUSES)[number];
 
 /** Owner ID used for predefined (seeded) exercises. */
 export const SYSTEM_OWNER_ID = 'SYSTEM';
+
+export const EQUIPMENT = [
+  'barbell',
+  'dumbbell',
+  'machine',
+  'cable',
+  'bodyweight',
+  'kettlebell',
+  'band',
+  'other',
+] as const;
+export type Equipment = (typeof EQUIPMENT)[number];
+
+/** ISO weekday numbers: 1 = Monday … 7 = Sunday. */
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+export const ROUTINE_STATUSES = ['active', 'archived'] as const;
+export type RoutineStatus = (typeof ROUTINE_STATUSES)[number];

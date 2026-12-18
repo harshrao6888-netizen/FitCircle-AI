@@ -1,6 +1,6 @@
 # FitCircle AI — REST API
 
-Status: **Draft for approval (Phase 0)**. The machine-readable OpenAPI 3.1 spec will be generated from the shared Zod schemas in Phase 1 and served at `GET /api/v1/docs` (development only).
+Status: auth, profile, goals, account, exercises and routines are implemented (Phases 1–3); the remaining sections are the approved design. The machine-readable OpenAPI 3.1 spec for implemented routes is generated from the shared Zod schemas: it is committed as [`docs/openapi.json`](openapi.json) (`pnpm --filter @fitcircle/api openapi`) and served at `GET /api/v1/docs/openapi.json` outside production. A test fails if a mounted route is missing from it.
 
 ## 1. Conventions
 
@@ -71,14 +71,14 @@ Cursor-based: `?limit=20&cursor=<opaque>`. The default limit is 20 and the maxim
 
 ### Routines
 
-| Method | Path                      | Body                                                   | Notes                                                      |
-| ------ | ------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
-| GET    | `/routines`               | `?status=active\|archived`                             | Includes `scheduledDays`                                   |
-| POST   | `/routines`               | `{ name, description?, scheduledDays[], exercises[] }` | Assigning a day removes it from any other routine          |
-| GET    | `/routines/:id`           | —                                                      |                                                            |
-| PATCH  | `/routines/:id`           | Partial plus `expectedVersion`                         | Same day-uniqueness rule                                   |
-| DELETE | `/routines/:id`           | —                                                      | **Archives** it and clears its days. History is unaffected |
-| POST   | `/routines/:id/duplicate` | `{ name? }`                                            | Copy with no scheduled days                                |
+| Method | Path                      | Body                                                   | Notes                                                                                                                                                                                                      |
+| ------ | ------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/routines`               | `?status=active\|archived`                             | Includes `scheduledDays`                                                                                                                                                                                   |
+| POST   | `/routines`               | `{ name, description?, scheduledDays[], exercises[] }` | Assigning a day removes it from any other routine. Each exercise is `{ entryId?, exerciseId, restSec, sets: [{ reps?, weightKg?, durationSec? }] }` (1–20 sets; reps for rep-based, durationSec for timed) |
+| GET    | `/routines/:id`           | —                                                      |                                                                                                                                                                                                            |
+| PATCH  | `/routines/:id`           | Partial plus `expectedVersion`                         | Same day-uniqueness rule                                                                                                                                                                                   |
+| DELETE | `/routines/:id`           | —                                                      | **Archives** it and clears its days. History is unaffected                                                                                                                                                 |
+| POST   | `/routines/:id/duplicate` | `{ name? }`                                            | Copy with no scheduled days                                                                                                                                                                                |
 
 ### Workouts
 

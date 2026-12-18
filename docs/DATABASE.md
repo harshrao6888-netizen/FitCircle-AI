@@ -74,8 +74,8 @@ Email is **not** stored. It is read from the Cognito ID token on the client when
 ```ts
 { userId, routineId, name, description?, status: 'active'|'archived',
   scheduledDays: number[],            // ISO weekday 1=Mon..7=Sun; unique across the user's active routines
-  exercises: [{ entryId, exerciseId, exerciseName, trackingType, order,
-                targetSets, targetReps?, targetWeightKg?, targetDurationSec?, restSec }],
+  exercises: [{ entryId, exerciseId, exerciseName, trackingType, primaryMuscle, order, restSec,
+                sets: [{ reps?, weightKg?, durationSec? }] }],   // 1–20 planned sets, each with its own target
   createdAt, updatedAt, version }
 ```
 

@@ -37,7 +37,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/api/src/database/scripts/**/*.ts'],
+    files: ['apps/api/src/database/scripts/**/*.ts', 'apps/api/src/modules/docs/generate.ts'],
     rules: { 'no-console': 'off' },
   },
 );

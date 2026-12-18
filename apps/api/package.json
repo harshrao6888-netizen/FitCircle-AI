@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "db:init": "tsx src/database/scripts/init.ts",
     "db:seed": "tsx src/database/scripts/seed.ts",
-    "db:reset": "tsx src/database/scripts/reset.ts"
+    "db:reset": "tsx src/database/scripts/reset.ts",
+    "openapi": "tsx src/modules/docs/generate.ts"
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "^3.1193.0",

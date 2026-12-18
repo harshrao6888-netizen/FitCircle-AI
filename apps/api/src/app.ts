@@ -13,9 +13,16 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authenticate } from './middleware/authenticate';
 import { createGlobalRateLimiter, createUserRateLimiter } from './middleware/rateLimit';
 import { accountRouter } from './modules/account/account.routes';
+import { ExercisesRepository } from './modules/exercises/exercises.repository';
+import { docsRouter } from './modules/docs/docs.routes';
+import { exercisesRouter } from './modules/exercises/exercises.routes';
+import { ExercisesService } from './modules/exercises/exercises.service';
 import { goalsRouter } from './modules/goals/goals.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { profileRouter } from './modules/profile/profile.routes';
+import { RoutinesRepository } from './modules/routines/routines.repository';
+import { routinesRouter } from './modules/routines/routines.routes';
+import { RoutinesService } from './modules/routines/routines.service';
 
 export interface AppDeps {
   config: Config;
@@ -68,13 +75,23 @@ export function createApp({ config, logger, db, verifier, identity }: AppDeps): 
   app.use(express.json({ limit: '100kb' }));
   app.use(createGlobalRateLimiter());
 
+  // Services shared across modules (exercises are referenced by routines and later by workouts).
+  const routinesRepo = new RoutinesRepository(db);
+  const exercises = new ExercisesService(new ExercisesRepository(db), (userId, exerciseId) =>
+    routinesRepo.isExerciseInActiveRoutine(userId, exerciseId),
+  );
+  const routines = new RoutinesService(routinesRepo, exercises);
+
   const api = express.Router();
   // Public
   api.use(healthRouter({ db, version: config.version }));
+  if (!config.isProduction) api.use(docsRouter(config.version));
   // Everything below requires a verified Cognito access token
   api.use(authenticate(verifier), createUserRateLimiter());
   api.use(profileRouter({ db }));
   api.use(goalsRouter({ db }));
+  api.use(exercisesRouter(exercises));
+  api.use(routinesRouter(routines));
   api.use(accountRouter({ db, identity }));
   app.use(API_PREFIX, api);
 

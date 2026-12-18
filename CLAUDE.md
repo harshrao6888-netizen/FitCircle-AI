@@ -36,4 +36,5 @@ pnpm dev                      # web :5173, api :4000
 pnpm test                     # unit + integration
 pnpm lint && pnpm typecheck
 pnpm --filter web e2e         # Playwright
+pnpm --filter @fitcircle/api openapi  # regenerate docs/openapi.json
 ```

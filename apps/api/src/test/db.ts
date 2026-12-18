@@ -1,3 +1,4 @@
+import type { Database } from '../database/client';
 import { afterAll, beforeAll } from 'vitest';
 import { dropTables, ensureTables } from '../database/schema';
 import { testApp } from './helpers';
@@ -29,3 +30,29 @@ export const ONBOARDING = {
   unitSystem: 'metric',
   timezone: 'Asia/Kolkata',
 } as const;
+
+/** Write a few real catalogue exercises as SYSTEM exercises. */
+export async function seedSystemExercises(db: Database, ids: string[]) {
+  const { PutCommand } = await import('@aws-sdk/lib-dynamodb');
+  const seed = (await import('../database/seed/exercises.json', { with: { type: 'json' } }))
+    .default as {
+    exerciseId: string;
+    name: string;
+  }[];
+  for (const id of ids) {
+    const e = seed.find((x) => x.exerciseId === id);
+    if (!e) throw new Error(`Unknown seed exercise ${id}`);
+    await db.doc.send(
+      new PutCommand({
+        TableName: db.tables.Exercises,
+        Item: {
+          ...e,
+          ownerId: 'SYSTEM',
+          nameLower: e.name.toLowerCase(),
+          createdAt: 't',
+          updatedAt: 't',
+        },
+      }),
+    );
+  }
+}

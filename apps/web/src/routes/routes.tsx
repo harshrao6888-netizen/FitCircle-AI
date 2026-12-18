@@ -4,6 +4,9 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { CoachPage } from '@/features/coach/CoachPage';
+import { ExerciseDetailPage } from '@/features/exercises/ExerciseDetailPage';
+import { ExerciseLibraryPage } from '@/features/exercises/ExerciseLibraryPage';
+import { RoutineEditorPage } from '@/features/routines/RoutineEditorPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
@@ -44,6 +47,10 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <DashboardPage /> },
               { path: 'workout', element: <WorkoutPage /> },
+              { path: 'routines/new', element: <RoutineEditorPage key="new" /> },
+              { path: 'routines/:id/edit', element: <RoutineEditorPage /> },
+              { path: 'exercises', element: <ExerciseLibraryPage /> },
+              { path: 'exercises/:id', element: <ExerciseDetailPage /> },
               { path: 'progress', element: <ProgressPage /> },
               { path: 'coach', element: <CoachPage /> },
               { path: 'profile', element: <ProfilePage /> },

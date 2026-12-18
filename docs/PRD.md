@@ -71,7 +71,7 @@ Onboarding collects: full name, age, gender (optional), height, current weight, 
 - The seeded library has about 80–100 common exercises across chest, back, shoulders, biceps, triceps, legs, core, cardio and full body.
 - Exercise fields: ID, name, primary muscle group, secondary muscle groups, equipment, instructions, tracking type (`weight_reps`, `bodyweight_reps`, `duration`) and owner (`SYSTEM` or the user ID).
 - Users can browse, search by name and filter by muscle group. They can create, edit and delete private custom exercises. Deleting a custom exercise archives it so history snapshots stay valid.
-- Routines have a name, optional description and an ordered list of exercises. Each exercise has planned sets, reps (or duration), optional weight and rest seconds.
+- Routines have a name, optional description and an ordered list of exercises. Each exercise has an ordered list of 1–20 planned sets, and each set has its own target reps (or duration) and optional weight, e.g. 12 × 50 kg, 10 × 60 kg, 8 × 65 kg. Rest seconds are set per exercise. Starting a workout pre-fills each set's target from the routine.
 - Users can add, remove and reorder exercises, and edit, duplicate or archive routines.
 - **Weekly schedule:** each routine can be assigned to one or more weekdays. Each weekday holds at most one routine. A weekday with no routine is a rest day. _(Decision D4)_
 - Editing or archiving a routine never changes completed workouts, because sessions store snapshots.

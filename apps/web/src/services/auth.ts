@@ -109,6 +109,7 @@ export const logout = (global = false) => signOut({ global });
 export function authErrorMessage(err: unknown): string {
   const name = (err as { name?: string })?.name;
   const message = (err as { message?: string })?.message ?? '';
+  // eslint-disable-next-line no-console -- dev-only diagnostic; never runs in production builds
   if (import.meta.env.DEV) console.warn('[auth]', name, message);
   switch (name) {
     case 'NotAuthorizedException':

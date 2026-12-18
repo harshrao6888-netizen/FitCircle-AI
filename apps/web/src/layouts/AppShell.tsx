@@ -1,6 +1,6 @@
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { cn } from '@/utils/cn';
-import { NAV_ITEMS } from './navigation';
+import { matchesAlso, NAV_ITEMS } from './navigation';
 
 function Logo() {
   return (
@@ -14,6 +14,7 @@ function Logo() {
 }
 
 export function AppShell() {
+  const { pathname } = useLocation();
   return (
     <div className="min-h-dvh lg:flex">
       {/* Desktop sidebar */}
@@ -22,7 +23,7 @@ export function AppShell() {
           <Logo />
         </div>
         <nav aria-label="Main" className="mt-8 flex flex-col gap-1">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {NAV_ITEMS.map(({ to, label, icon: Icon, also }) => (
             <NavLink
               key={to}
               to={to}
@@ -30,7 +31,7 @@ export function AppShell() {
               className={({ isActive }) =>
                 cn(
                   'flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
-                  isActive && 'bg-accent text-accent-foreground',
+                  (isActive || matchesAlso(also, pathname)) && 'bg-accent text-accent-foreground',
                 )
               }
             >
@@ -58,7 +59,7 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <ul className="mx-auto grid max-w-md grid-cols-5">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {NAV_ITEMS.map(({ to, label, icon: Icon, also }) => (
             <li key={to}>
               <NavLink
                 to={to}
@@ -66,7 +67,7 @@ export function AppShell() {
                 className={({ isActive }) =>
                   cn(
                     'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors',
-                    isActive && 'text-primary',
+                    (isActive || matchesAlso(also, pathname)) && 'text-primary',
                   )
                 }
               >

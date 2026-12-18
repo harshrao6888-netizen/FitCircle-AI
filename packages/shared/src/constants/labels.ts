@@ -1,5 +1,7 @@
 import type {
   DietaryPreference,
+  Equipment,
+  Weekday,
   ExperienceLevel,
   FitnessGoal,
   Gender,
@@ -55,3 +57,24 @@ export const TRACKING_TYPE_LABELS: Record<TrackingType, string> = {
 
 /** Bump when the data shared with the AI provider changes; users are asked to consent again. */
 export const AI_CONSENT_VERSION = '1';
+
+export const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  machine: 'Machine',
+  cable: 'Cable',
+  bodyweight: 'Bodyweight',
+  kettlebell: 'Kettlebell',
+  band: 'Band',
+  other: 'Other',
+};
+
+export const WEEKDAY_LABELS: Record<Weekday, { short: string; long: string }> = {
+  1: { short: 'Mon', long: 'Monday' },
+  2: { short: 'Tue', long: 'Tuesday' },
+  3: { short: 'Wed', long: 'Wednesday' },
+  4: { short: 'Thu', long: 'Thursday' },
+  5: { short: 'Fri', long: 'Friday' },
+  6: { short: 'Sat', long: 'Saturday' },
+  7: { short: 'Sun', long: 'Sunday' },
+};

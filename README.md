@@ -2,7 +2,7 @@
 
 A mobile-first, installable fitness companion. Plan routines, log workouts set by set, track personal records and body weight, and ask an AI coach questions about your own training data.
 
-> **Status:** Phase 2 (authentication and profile) is implemented and tested locally. Live sign-up needs the dev Cognito pool. See [TASKS.md](TASKS.md).
+> **Status:** Phases 1–3 (foundation, authentication and profile, exercise library and routines) are implemented and tested locally. Live sign-in needs the dev Cognito pool. See [TASKS.md](TASKS.md).
 
 ## Documentation
 
@@ -30,7 +30,7 @@ cp .env.example apps/api/.env              # AI_PROVIDER=mock needs no key
 cp apps/web/.env.example apps/web/.env
 pnpm install
 docker compose up -d                       # DynamoDB Local on 127.0.0.1:8000
-pnpm db:init && pnpm db:seed               # create local tables, seed system exercises
+pnpm db:init && pnpm db:seed               # create local tables, seed 92 system exercises
 pnpm dev                                   # web http://localhost:5173 · api http://localhost:4000/api/v1
 ```
 
