@@ -23,6 +23,9 @@ import { profileRouter } from './modules/profile/profile.routes';
 import { RoutinesRepository } from './modules/routines/routines.repository';
 import { routinesRouter } from './modules/routines/routines.routes';
 import { RoutinesService } from './modules/routines/routines.service';
+import { WorkoutsRepository } from './modules/workouts/workouts.repository';
+import { workoutsRouter } from './modules/workouts/workouts.routes';
+import { WorkoutsService } from './modules/workouts/workouts.service';
 
 export interface AppDeps {
   config: Config;
@@ -81,6 +84,7 @@ export function createApp({ config, logger, db, verifier, identity }: AppDeps): 
     routinesRepo.isExerciseInActiveRoutine(userId, exerciseId),
   );
   const routines = new RoutinesService(routinesRepo, exercises);
+  const workouts = new WorkoutsService(new WorkoutsRepository(db), exercises, routines);
 
   const api = express.Router();
   // Public
@@ -92,6 +96,7 @@ export function createApp({ config, logger, db, verifier, identity }: AppDeps): 
   api.use(goalsRouter({ db }));
   api.use(exercisesRouter(exercises));
   api.use(routinesRouter(routines));
+  api.use(workoutsRouter(workouts));
   api.use(accountRouter({ db, identity }));
   app.use(API_PREFIX, api);
 

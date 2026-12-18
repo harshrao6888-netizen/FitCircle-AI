@@ -6,7 +6,7 @@ import {
   type UnitSystem,
 } from '@fitcircle/shared';
 import { ArrowLeft, ListPlus, Plus, SearchX } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -87,10 +87,10 @@ function RoutineEditor({ units, routine }: { units: UnitSystem; routine?: Routin
   const [errors, setErrors] = useState<{ name?: string; entries: Record<string, string> }>({
     entries: {},
   });
-  const [saved, setSaved] = useState(false);
+  const saved = useRef(false);
 
   const dirty = JSON.stringify(state) !== JSON.stringify(initial);
-  const blocker = useBlocker(dirty && !saved);
+  const blocker = useBlocker(() => dirty && !saved.current);
   const owners = useMemo(
     () => dayOwners(all.data ?? [], routine?.routineId),
     [all.data, routine?.routineId],
@@ -121,7 +121,7 @@ function RoutineEditor({ units, routine }: { units: UnitSystem; routine?: Routin
       } else {
         await create.mutateAsync(body);
       }
-      setSaved(true);
+      saved.current = true;
       toast.success(isNew ? 'Routine created.' : 'Routine saved.');
       navigate('/workout', { replace: true });
     } catch (err) {

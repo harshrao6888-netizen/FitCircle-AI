@@ -2,7 +2,7 @@
 
 A mobile-first, installable fitness companion. Plan routines, log workouts set by set, track personal records and body weight, and ask an AI coach questions about your own training data.
 
-> **Status:** Phases 1–3 (foundation, authentication and profile, exercise library and routines) are implemented and tested locally. Live sign-in needs the dev Cognito pool. See [TASKS.md](TASKS.md).
+> **Status:** Phases 1–4 (foundation, authentication and profile, exercise library and routines, workout tracking) are implemented and tested locally. Live sign-in needs the dev Cognito pool. See [TASKS.md](TASKS.md).
 
 ## Documentation
 

@@ -91,7 +91,7 @@ Email is **not** stored. It is read from the Cognito ID token on the client when
                 sets: [{ setId, weightKg?, reps?, durationSec?, completed: boolean,
                          target?: { reps?, weightKg?, durationSec? } }] }],
   summary?: { totalVolumeKg, completedSets, totalReps, totalDurationSec, exercisesPerformed, newPrs: [...] },
-  derivedState?: 'pending'|'ok',
+  derivedState?: 'pending'|'ok',                     // used from Phase 5 (PR recompute)
   version, createdAt, updatedAt }
 ```
 

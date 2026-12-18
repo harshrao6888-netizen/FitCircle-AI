@@ -1,7 +1,7 @@
 import { WEEKDAY_LABELS, WEEKDAYS, type Routine } from '@fitcircle/shared';
-import { BookOpen, CalendarDays, ClipboardList, Play, Plus } from 'lucide-react';
+import { BookOpen, CalendarDays, ClipboardList, Play, Plus, Timer } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
@@ -14,9 +14,21 @@ import { useProfile } from '@/features/profile/api';
 import { useArchiveRoutine, useDuplicateRoutine, useRoutines } from '@/features/routines/api';
 import { dayOwners, isoWeekdayIn } from '@/features/routines/editor';
 import { RoutineCard } from '@/features/routines/RoutineCard';
+import { ApiError } from '@/services/apiClient';
 import { cn } from '@/utils/cn';
+import { useActiveWorkout, useStartWorkout } from './api';
 
-function TodayCard({ routine }: { routine?: Routine }) {
+function TodayCard({
+  routine,
+  onStart,
+  starting,
+  blocked,
+}: {
+  routine?: Routine;
+  onStart: (routineId?: string) => void;
+  starting: boolean;
+  blocked: boolean;
+}) {
   return (
     <Card className="gap-3">
       <p className="text-sm font-medium text-muted-foreground">Today</p>
@@ -29,16 +41,24 @@ function TodayCard({ routine }: { routine?: Routine }) {
               {routine.exercises.reduce((n, e) => n + e.sets.length, 0)} sets
             </p>
           </div>
-          <Button size="lg" disabled title="Workout logging arrives in the next phase">
+          <Button
+            size="lg"
+            disabled={starting || blocked}
+            onClick={() => onStart(routine.routineId)}
+          >
             <Play /> Start workout
           </Button>
-          <p className="text-xs text-muted-foreground">
-            Workout logging is coming in the next update.
-          </p>
         </>
       ) : (
         <p className="text-lg font-semibold">Rest day — nothing scheduled.</p>
       )}
+      <Button
+        variant={routine ? 'ghost' : 'outline'}
+        disabled={starting || blocked}
+        onClick={() => onStart()}
+      >
+        <Plus /> Start an empty workout
+      </Button>
     </Card>
   );
 }
@@ -51,6 +71,22 @@ export function WorkoutPage() {
   const duplicate = useDuplicateRoutine();
   const archive = useArchiveRoutine();
   const [toArchive, setToArchive] = useState<Routine>();
+  const navigate = useNavigate();
+  const activeWorkout = useActiveWorkout();
+  const start = useStartWorkout();
+  const inProgress = activeWorkout.data?.session;
+
+  const onStart = (routineId?: string) =>
+    start.mutate(routineId, {
+      onSuccess: () => navigate('/workout/active'),
+      onError: (e) => {
+        if (e instanceof ApiError && e.code === 'ACTIVE_WORKOUT_EXISTS') {
+          toast.info('You already have a workout in progress.');
+          void activeWorkout.refetch();
+          navigate('/workout/active');
+        } else toast.error(e.message);
+      },
+    });
 
   const today = useMemo(
     () => isoWeekdayIn(profile?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone),
@@ -85,7 +121,31 @@ export function WorkoutPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
         <div className="grid content-start gap-5">
-          {active.isPending ? <Skeleton className="h-36" /> : <TodayCard routine={todayRoutine} />}
+          {inProgress && (
+            <Link
+              to="/workout/active"
+              className="flex items-center gap-3 rounded-xl border border-primary bg-primary/10 p-4 transition-colors hover:bg-primary/15"
+            >
+              <Timer className="size-6 shrink-0 text-primary" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">Workout in progress</span>
+                <span className="block truncate text-sm text-muted-foreground">
+                  {inProgress.routine?.name ?? 'Workout'} · tap to resume
+                </span>
+              </span>
+              <Play className="size-5 text-primary" aria-hidden />
+            </Link>
+          )}
+          {active.isPending ? (
+            <Skeleton className="h-36" />
+          ) : (
+            <TodayCard
+              routine={todayRoutine}
+              onStart={onStart}
+              starting={start.isPending}
+              blocked={!!inProgress || activeWorkout.isPending}
+            />
+          )}
 
           <section aria-labelledby="week-heading">
             <h2 id="week-heading" className="mb-3 flex items-center gap-2 font-semibold">
@@ -161,6 +221,7 @@ export function WorkoutPage() {
                     routine={r}
                     busy={duplicate.isPending || archive.isPending}
                     onDuplicate={() => onDuplicate(r)}
+                    onStart={showArchived || inProgress ? undefined : () => onStart(r.routineId)}
                     onArchive={showArchived ? undefined : () => setToArchive(r)}
                   />
                 ))}

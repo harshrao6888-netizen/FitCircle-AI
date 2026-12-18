@@ -11,7 +11,10 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { ProgressPage } from '@/features/progress/ProgressPage';
+import { ActiveWorkoutPage } from '@/features/workout/ActiveWorkoutPage';
+import { EditWorkoutPage } from '@/features/workout/EditWorkoutPage';
 import { WorkoutPage } from '@/features/workout/WorkoutPage';
+import { WorkoutSummaryPage } from '@/features/workout/WorkoutSummaryPage';
 import { AppShell } from '@/layouts/AppShell';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { PublicOnly, RequireAuth, RequireNoProfile, RequireProfile } from './guards';
@@ -47,6 +50,9 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <DashboardPage /> },
               { path: 'workout', element: <WorkoutPage /> },
+              { path: 'workout/active', element: <ActiveWorkoutPage /> },
+              { path: 'workout/:id/summary', element: <WorkoutSummaryPage /> },
+              { path: 'workout/:id/edit', element: <EditWorkoutPage /> },
               { path: 'routines/new', element: <RoutineEditorPage key="new" /> },
               { path: 'routines/:id/edit', element: <RoutineEditorPage /> },
               { path: 'exercises', element: <ExerciseLibraryPage /> },

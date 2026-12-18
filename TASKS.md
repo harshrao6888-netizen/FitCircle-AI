@@ -52,16 +52,21 @@ Verified 2026-12-18: 67 unit + 20 integration tests pass; lint, typecheck and bu
 - ✅ OpenAPI 3.1 from shared Zod schemas: `docs/openapi.json` + dev-only `GET /api/v1/docs/openapi.json`; test checks every mounted route is documented
 - ✅ Web: Workout hub (today's routine by profile timezone, week strip, routines list with edit/duplicate/archive, archived view), routine editor (weekday chips with conflict notice, exercise picker with multi-select and inline custom exercise, sets/reps/weight in display units/duration/rest, reorder, unsaved-changes guard), exercise library and detail pages
 - ✅ Per-set targets (user request, 2026-12-18): each routine exercise holds 1–20 sets with their own reps/weight (or duration); add/remove sets, new sets copy the last one; routines saved earlier are expanded on read
-- ⏳ "Start workout" button is shown disabled until Phase 4
+- ✅ "Start workout" enabled in Phase 4
 
 Verified 2026-12-18: 80 unit + 38 integration tests pass; lint, typecheck and build clean.
 
-## Phase 4 — Workout tracking ⏳
+## Phase 4 — Workout tracking ✅
 
-- ⏳ Sessions module (start, active, autosave w/ versioning, complete, discard, edit, delete)
-- ⏳ ExerciseHistory projection
-- ⏳ Active workout UI, local draft, resume
-- ⏳ Workout summary
+- ✅ Shared: workout schemas, types and `calc/workout.ts` (set completion rule, per-exercise metrics: volume, top set with rep tie-break, reps, durations; session summary) with unit tests
+- ✅ Sessions API: start (from routine with per-set targets pre-filled, or empty), one active session per user (conditional transaction on `Users.activeSessionId`, stale pointer self-repair), get active + previous performance, autosave with optimistic version, complete (idempotent, race-safe), discard (idempotent), edit completed (history replaced), delete (history removed)
+- ✅ ExerciseHistory projection written in the completion transaction (exercise added twice is merged)
+- ✅ Web: start from today's routine, any routine or empty; resume banner; active workout (elapsed timer, last-time values per set, one-tap "done" fills planned values, add/remove sets, add/skip/reorder/remove exercises, notes, rest timer with ±15 s and vibration); debounced autosave with one request in flight, local draft, offline retry, conflict choice, save on app background, close warning; summary page; edit and delete completed workouts
+- ✅ Tests: calc unit tests; 11 session integration tests (ownership, conflicts, idempotency, history, validation); sync engine, draft reconciliation (resume after reload) and set-row component tests
+- ⏳ Playwright resume smoke test — needs a test Cognito user; moved to Phase 8 (the resume logic is covered by unit tests)
+- ⏳ PR calculation and `newPrs` in the summary — Phase 5 as planned; quick +/− steppers replaced by one-tap fill from target/last time (numeric keyboard for changes)
+
+Verified 2026-12-18: 107 unit + 49 integration tests pass; lint, typecheck and build clean.
 
 ## Phase 5 — History, PRs, progress ⏳
 

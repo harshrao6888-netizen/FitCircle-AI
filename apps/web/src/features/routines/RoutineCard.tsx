@@ -1,5 +1,5 @@
 import { WEEKDAY_LABELS, type Routine } from '@fitcircle/shared';
-import { Archive, Copy, MoreVertical, Pencil, RotateCcw } from 'lucide-react';
+import { Archive, Copy, MoreVertical, Pencil, Play, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
@@ -9,10 +9,11 @@ interface Props {
   routine: Routine;
   onDuplicate: () => void;
   onArchive?: () => void;
+  onStart?: () => void;
   busy?: boolean;
 }
 
-export function RoutineCard({ routine, onDuplicate, onArchive, busy }: Props) {
+export function RoutineCard({ routine, onDuplicate, onArchive, onStart, busy }: Props) {
   const [menu, setMenu] = useState(false);
   const archived = routine.status === 'archived';
   const muscles = [...new Set(routine.exercises.map((e) => e.primaryMuscle))].length;
@@ -40,6 +41,17 @@ export function RoutineCard({ routine, onDuplicate, onArchive, busy }: Props) {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {onStart && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Start ${routine.name}`}
+              disabled={busy}
+              onClick={onStart}
+            >
+              <Play />
+            </Button>
+          )}
           {!archived && (
             <Button variant="ghost" size="icon" asChild aria-label={`Edit ${routine.name}`}>
               <Link to={`/routines/${routine.routineId}/edit`}>

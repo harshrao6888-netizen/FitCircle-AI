@@ -1,0 +1,50 @@
+import type { Request, Response } from 'express';
+import { requireAuth } from '../../middleware/authenticate';
+import type { WorkoutsService, WorkoutUpdate } from './workouts.service';
+
+const idOf = (req: Request) => (req.valid!.params as { id: string }).id;
+
+export class WorkoutsController {
+  constructor(private readonly service: WorkoutsService) {}
+
+  start = async (req: Request, res: Response) => {
+    const { userId } = requireAuth(req);
+    const { routineId } = req.valid!.body as { routineId?: string };
+    res.status(201).json({ data: await this.service.start(userId, routineId) });
+  };
+
+  active = async (req: Request, res: Response) => {
+    const { userId } = requireAuth(req);
+    res.json({ data: await this.service.active(userId) });
+  };
+
+  get = async (req: Request, res: Response) => {
+    const { userId } = requireAuth(req);
+    res.json({ data: await this.service.get(userId, idOf(req)) });
+  };
+
+  update = async (req: Request, res: Response) => {
+    const { userId } = requireAuth(req);
+    res.json({
+      data: await this.service.update(userId, idOf(req), req.valid!.body as WorkoutUpdate),
+    });
+  };
+
+  complete = async (req: Request, res: Response) => {
+    const { userId } = requireAuth(req);
+    const { expectedVersion } = req.valid!.body as { expectedVersion?: number };
+    res.json({ data: await this.service.complete(userId, idOf(req), expectedVersion) });
+  };
+
+  discard = async (req: Request, res: Response) => {
+    const { userId } = requireAuth(req);
+    await this.service.discard(userId, idOf(req));
+    res.status(204).end();
+  };
+
+  delete = async (req: Request, res: Response) => {
+    const { userId } = requireAuth(req);
+    await this.service.delete(userId, idOf(req));
+    res.status(204).end();
+  };
+}

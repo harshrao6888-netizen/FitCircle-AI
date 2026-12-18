@@ -133,7 +133,7 @@ The env is parsed with Zod at startup and the process **fails fast** if it is in
 ```mermaid
 sequenceDiagram
   participant UI as Active Workout UI
-  participant LS as Local draft (IndexedDB)
+  participant LS as Local draft (localStorage)
   participant API
   participant DB as DynamoDB
   UI->>API: POST /workouts {routineId}
@@ -186,6 +186,7 @@ See AI_INTEGRATION.md.
 | `/workout`                                                 | Workout hub: today's routine, start, routines list                 | 〃               |
 | `/workout/active`                                          | Active workout                                                     | 〃               |
 | `/workout/:id/summary`                                     | Workout summary                                                    | 〃               |
+| `/workout/:id/edit`                                        | Edit a completed workout (explicit save, no autosave)              | 〃               |
 | `/routines/new`, `/routines/:id/edit`                      | Routine editor                                                     | 〃               |
 | `/exercises`, `/exercises/:id`                             | Library, exercise performance details                              | 〃               |
 | `/history`, `/history/:id`                                 | Workout history and detail                                         | 〃               |
@@ -199,7 +200,7 @@ See AI_INTEGRATION.md.
 ### 6.2 State
 
 - **Server state:** TanStack Query, with query keys per resource and invalidation after mutations.
-- **Client state (Zustand):** the active-workout working copy (persisted to IndexedDB with `idb-keyval`), the sync queue status, and theme.
+- **Client state (Zustand):** the active-workout draft (persisted to localStorage, key `fitcircle-workout-draft`, tied to the user ID) and theme. The working copy and save queue live in `features/workout/syncEngine.ts`: a plain class (debounced 1.5 s, one request in flight, retry every 5 s when offline) bound to React with `useSyncExternalStore`.
 - **Forms:** React Hook Form with Zod resolvers from `packages/shared`.
 
 ### 6.3 Auth handling
@@ -212,15 +213,17 @@ The Amplify Auth `fetchAuthSession()` call supplies the access token for each AP
 
 ## 7. Architectural decision records (summary)
 
-| ADR | Decision                                                             | Reason                                                                                                  |
-| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 1   | Modular monolith, single EC2 container                               | Lowest operational overhead at 5–10 users                                                               |
-| 2   | Multi-table DynamoDB plus an **ExerciseHistory projection** table    | Per-exercise history and PR recompute must not scan sessions _(D1)_                                     |
-| 3   | Full-document PATCH with optimistic `version` for sessions           | Simple, safe autosave and stale-write protection                                                        |
-| 4   | Snapshots of exercise and routine data in sessions                   | History immutable against routine or exercise edits                                                     |
-| 5   | Deterministic calculations in `packages/shared/calc`                 | Identical results in the UI and API, unit-testable, no AI arithmetic                                    |
-| 6   | Bearer tokens via Amplify Auth (localStorage) plus a strict CSP      | Avoids a BFF and cookie-session complexity _(D3)_                                                       |
-| 7   | SSE over `fetch` streaming (POST)                                    | Needs an Authorization header and a POST body, which EventSource cannot send                            |
-| 8   | In-memory `express-rate-limit` plus a DynamoDB-backed daily AI quota | Single instance, so no Redis needed. The quota must survive restarts                                    |
-| 9   | Context built by deterministic retrieval rules, no RAG or vector DB  | Meets the spec and is cheap, predictable and testable                                                   |
-| 10  | Routine targets are per set (`sets[]`), not one sets × reps × weight | Users plan pyramids and drop sets; matches the session `target` per set. Old items are expanded on read |
+| ADR | Decision                                                             | Reason                                                                                                       |
+| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 1   | Modular monolith, single EC2 container                               | Lowest operational overhead at 5–10 users                                                                    |
+| 2   | Multi-table DynamoDB plus an **ExerciseHistory projection** table    | Per-exercise history and PR recompute must not scan sessions _(D1)_                                          |
+| 3   | Full-document PATCH with optimistic `version` for sessions           | Simple, safe autosave and stale-write protection                                                             |
+| 4   | Snapshots of exercise and routine data in sessions                   | History immutable against routine or exercise edits                                                          |
+| 5   | Deterministic calculations in `packages/shared/calc`                 | Identical results in the UI and API, unit-testable, no AI arithmetic                                         |
+| 6   | Bearer tokens via Amplify Auth (localStorage) plus a strict CSP      | Avoids a BFF and cookie-session complexity _(D3)_                                                            |
+| 7   | SSE over `fetch` streaming (POST)                                    | Needs an Authorization header and a POST body, which EventSource cannot send                                 |
+| 8   | In-memory `express-rate-limit` plus a DynamoDB-backed daily AI quota | Single instance, so no Redis needed. The quota must survive restarts                                         |
+| 9   | Context built by deterministic retrieval rules, no RAG or vector DB  | Meets the spec and is cheap, predictable and testable                                                        |
+| 10  | Routine targets are per set (`sets[]`), not one sets × reps × weight | Users plan pyramids and drop sets; matches the session `target` per set. Old items are expanded on read      |
+| 11  | Active-workout draft in localStorage, not IndexedDB                  | One session is at most ~70 KB; synchronous, no extra dependency. Draft kept on sign-out only if unsynced     |
+| 12  | Workout set and entry IDs are generated by the client (ULID)         | Autosave sends the full body repeatedly; stable IDs avoid remapping. The API validates format and uniqueness |

@@ -4,6 +4,7 @@ import type {
   RoutineStatus,
   TrackingType,
   Weekday,
+  WorkoutStatus,
 } from '../constants/enums';
 
 export interface Exercise {
@@ -51,4 +52,80 @@ export interface Routine {
   version: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface WorkoutSet {
+  setId: string;
+  weightKg?: number;
+  reps?: number;
+  durationSec?: number;
+  completed: boolean;
+  target?: { reps?: number; weightKg?: number; durationSec?: number };
+}
+
+export interface WorkoutExercise {
+  entryId: string;
+  exerciseId: string;
+  order: number;
+  skipped: boolean;
+  notes?: string;
+  restSec?: number;
+  /** Exercise details at the time it was added, so history survives renames and archiving. */
+  snapshot: {
+    name: string;
+    trackingType: TrackingType;
+    primaryMuscle: MuscleGroup;
+    equipment: Equipment;
+  };
+  sets: WorkoutSet[];
+}
+
+export interface WorkoutSummary {
+  totalVolumeKg: number;
+  completedSets: number;
+  totalReps: number;
+  totalDurationSec: number;
+  exercisesPerformed: number;
+}
+
+export interface WorkoutSession {
+  sessionId: string;
+  status: WorkoutStatus;
+  routine?: { routineId: string; name: string };
+  startedAt: string;
+  completedAt?: string;
+  discardedAt?: string;
+  /** Calendar date the workout started on, in the user's timezone. */
+  localDate: string;
+  durationSec?: number;
+  notes?: string;
+  exercises: WorkoutExercise[];
+  summary?: WorkoutSummary;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Metrics for one exercise in one completed session (see calc/workout.ts). */
+export interface ExerciseMetrics {
+  topSetWeightKg?: number;
+  topSetReps?: number;
+  volumeKg?: number;
+  totalReps?: number;
+  maxReps?: number;
+  maxDurationSec?: number;
+  totalDurationSec?: number;
+}
+
+export interface PreviousPerformance {
+  sessionId: string;
+  completedAt: string;
+  localDate: string;
+  sets: { weightKg?: number; reps?: number; durationSec?: number }[];
+}
+
+/** An active (or just started) session plus last performance per exercise ID. */
+export interface ActiveWorkout {
+  session: WorkoutSession;
+  previousPerformance: Record<string, PreviousPerformance>;
 }

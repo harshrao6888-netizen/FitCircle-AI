@@ -11,12 +11,16 @@ import {
   routineDuplicateSchema,
   routineListQuerySchema,
   routineUpdateSchema,
+  workoutCompleteSchema,
+  workoutStartSchema,
+  workoutUpdateSchema,
 } from '@fitcircle/shared';
 import { z } from 'zod';
 import { exerciseParamsSchema } from '../exercises/exercises.schemas';
 import { goalParamsSchema } from '../goals/goals.schemas';
 import { healthQuerySchema } from '../health/health.schemas';
 import { routineParamsSchema } from '../routines/routines.schemas';
+import { workoutParamsSchema } from '../workouts/workouts.schemas';
 
 interface RouteDoc {
   method: 'get' | 'post' | 'patch' | 'delete';
@@ -171,6 +175,64 @@ export const ROUTES: RouteDoc[] = [
     params: routineParamsSchema,
     body: routineDuplicateSchema,
     success: [201, 'Copy'],
+  },
+  {
+    method: 'post',
+    path: '/workouts',
+    summary:
+      'Start a workout (from a routine or empty). 409 ACTIVE_WORKOUT_EXISTS if one is active',
+    tag: 'Workouts',
+    body: workoutStartSchema,
+    success: [201, 'Session plus previous performance per exercise'],
+  },
+  {
+    method: 'get',
+    path: '/workouts/active',
+    summary: 'The workout in progress, or null',
+    tag: 'Workouts',
+    success: [200, 'Session plus previous performance, or null'],
+  },
+  {
+    method: 'get',
+    path: '/workouts/{id}',
+    summary: 'Get a workout',
+    tag: 'Workouts',
+    params: workoutParamsSchema,
+    success: [200, 'Session'],
+  },
+  {
+    method: 'patch',
+    path: '/workouts/{id}',
+    summary: 'Autosave (in progress) or edit (completed) with an optimistic version check',
+    tag: 'Workouts',
+    params: workoutParamsSchema,
+    body: workoutUpdateSchema,
+    success: [200, 'Session'],
+  },
+  {
+    method: 'post',
+    path: '/workouts/{id}/complete',
+    summary: 'Finish a workout (idempotent)',
+    tag: 'Workouts',
+    params: workoutParamsSchema,
+    body: workoutCompleteSchema,
+    success: [200, 'Completed session with summary'],
+  },
+  {
+    method: 'post',
+    path: '/workouts/{id}/discard',
+    summary: 'Discard the workout in progress',
+    tag: 'Workouts',
+    params: workoutParamsSchema,
+    success: [204, 'Discarded'],
+  },
+  {
+    method: 'delete',
+    path: '/workouts/{id}',
+    summary: 'Delete a completed or discarded workout and its history',
+    tag: 'Workouts',
+    params: workoutParamsSchema,
+    success: [204, 'Deleted'],
   },
   {
     method: 'delete',
