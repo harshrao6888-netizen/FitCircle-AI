@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { cn } from '@/utils/cn';
 import { matchesAlso, NAV_ITEMS } from './navigation';
+import { StatusBanners } from './StatusBanners';
 
 function Logo() {
   return (
@@ -49,6 +50,7 @@ export function AppShell() {
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-28 lg:px-8 lg:pb-10">
+          <StatusBanners />
           <Outlet />
         </main>
       </div>

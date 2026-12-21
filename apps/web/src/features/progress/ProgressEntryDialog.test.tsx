@@ -20,7 +20,9 @@ function renderDialog() {
 }
 
 describe('ProgressEntryDialog', () => {
-  beforeEach(() => post.mockReset());
+  beforeEach(() => {
+    post.mockReset();
+  });
 
   it('converts display units to kg and cm before saving', async () => {
     post.mockResolvedValue({ data: {} });

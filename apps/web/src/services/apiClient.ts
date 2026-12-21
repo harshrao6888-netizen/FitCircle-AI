@@ -17,7 +17,7 @@ type TokenProvider = () => Promise<string | undefined>;
 
 export interface ApiClientOptions {
   baseUrl: string;
-  /** Supplies the Cognito access token (wired up in Phase 2). */
+  /** Supplies the Cognito access token. */
   getToken?: TokenProvider;
   /** Called when an authenticated request gets 401 (expired/revoked session). */
   onUnauthorized?: () => void | Promise<void>;

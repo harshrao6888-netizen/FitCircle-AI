@@ -49,6 +49,13 @@ interface RouteDoc {
 export const ROUTES: RouteDoc[] = [
   {
     method: 'get',
+    path: '/dashboard',
+    summary: "Today's plan, this week, consistency, weight, recent PRs and workouts",
+    tag: 'Dashboard',
+    success: [200, 'Dashboard (packages/shared/src/types/dashboard.ts)'],
+  },
+  {
+    method: 'get',
     path: '/health',
     summary: 'Liveness check',
     tag: 'System',

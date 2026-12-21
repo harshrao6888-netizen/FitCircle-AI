@@ -50,7 +50,7 @@ Each phase ends with its tests passing, TASKS.md updated, and a short report cov
 
 - Dashboard endpoint and UI, empty states, skeletons, toasts, confirm dialogs, responsive pass, accessibility pass.
 - PWA manifest, icons, service worker (static assets only), offline banner, unsynced-workout guard.
-- **Tests:** consistency calculation, dashboard integration, Lighthouse PWA check.
+- **Tests:** consistency calculation, dashboard integration, PWA check. (Lighthouse 12 dropped its PWA category, so Chrome's own installability check is used instead: no manifest or installability errors, service worker active, app shell loads offline.)
 
 ### Phase 8 — Testing, security review and deployment (est. 3–4 days, plus waiting on approvals)
 

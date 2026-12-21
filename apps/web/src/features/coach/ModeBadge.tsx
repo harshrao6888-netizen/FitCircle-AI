@@ -14,7 +14,12 @@ export function ModeBadge() {
   const personalized = isPersonalized(profile);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="rounded-md">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`Coach mode: ${personalized ? 'personalised' : 'general'}. Change data sharing`}
+        className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
         <Badge variant={personalized ? 'default' : 'outline'}>
           {personalized ? <ShieldCheck className="size-3.5" /> : <ShieldOff className="size-3.5" />}
           {personalized ? 'Personalised' : 'General mode'}

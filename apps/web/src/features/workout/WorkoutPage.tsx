@@ -10,7 +10,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
@@ -23,9 +23,8 @@ import { useProfile } from '@/features/profile/api';
 import { useArchiveRoutine, useDuplicateRoutine, useRoutines } from '@/features/routines/api';
 import { dayOwners, isoWeekdayIn } from '@/features/routines/editor';
 import { RoutineCard } from '@/features/routines/RoutineCard';
-import { ApiError } from '@/services/apiClient';
 import { cn } from '@/utils/cn';
-import { useActiveWorkout, useStartWorkout } from './api';
+import { useStartAndOpen } from './useStartAndOpen';
 
 function TodayCard({
   routine,
@@ -80,22 +79,8 @@ export function WorkoutPage() {
   const duplicate = useDuplicateRoutine();
   const archive = useArchiveRoutine();
   const [toArchive, setToArchive] = useState<Routine>();
-  const navigate = useNavigate();
-  const activeWorkout = useActiveWorkout();
-  const start = useStartWorkout();
+  const { startAndOpen: onStart, starting, activeWorkout } = useStartAndOpen();
   const inProgress = activeWorkout.data?.session;
-
-  const onStart = (routineId?: string) =>
-    start.mutate(routineId, {
-      onSuccess: () => navigate('/workout/active'),
-      onError: (e) => {
-        if (e instanceof ApiError && e.code === 'ACTIVE_WORKOUT_EXISTS') {
-          toast.info('You already have a workout in progress.');
-          void activeWorkout.refetch();
-          navigate('/workout/active');
-        } else toast.error(e.message);
-      },
-    });
 
   const today = useMemo(
     () => isoWeekdayIn(profile?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone),
@@ -151,7 +136,7 @@ export function WorkoutPage() {
             <TodayCard
               routine={todayRoutine}
               onStart={onStart}
-              starting={start.isPending}
+              starting={starting}
               blocked={!!inProgress || activeWorkout.isPending}
             />
           )}

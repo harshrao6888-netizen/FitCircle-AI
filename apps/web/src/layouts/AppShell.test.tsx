@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AppShell } from './AppShell';
+
+vi.mock('@/features/auth/useAuth', () => ({ useSession: () => ({ data: { userId: 'u1' } }) }));
 
 function renderAt(path: string) {
   const router = createMemoryRouter(

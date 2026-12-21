@@ -14,6 +14,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { LazyTrendChart } from '@/components/charts/LazyTrendChart';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Stat } from '@/components/Stat';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Alert } from '@/components/ui/alert';
@@ -36,16 +37,6 @@ const RANGE_LABELS: Record<ProgressRange, string> = {
 
 const signed = (n: number, digits = 1) =>
   `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(digits)}`;
-
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-xl border bg-card p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-xl font-bold tabular-nums">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
 
 function measurementsText(e: ProgressEntry, units: UnitSystem) {
   const u = lengthUnit(units);

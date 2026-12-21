@@ -24,6 +24,8 @@ import { createAIProvider, type AIProvider } from './modules/ai/provider';
 import { UsageRepository } from './modules/ai/usage/UsageRepository';
 import { UsageService } from './modules/ai/usage/UsageService';
 import { ExercisesRepository } from './modules/exercises/exercises.repository';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes';
+import { DashboardService, WINDOW_LIMIT } from './modules/dashboard/dashboard.service';
 import { docsRouter } from './modules/docs/docs.routes';
 import { exercisesRouter } from './modules/exercises/exercises.routes';
 import { ExercisesService } from './modules/exercises/exercises.service';
@@ -150,12 +152,23 @@ export function createApp({
     logger,
   });
 
+  const dashboard = new DashboardService({
+    user: (userId) => profileRepo.get(userId),
+    activeRoutines: (userId) => routines.list(userId, 'active'),
+    session: (userId, sessionId) => workoutsRepo.get(userId, sessionId),
+    completedSessions: async (userId, bounds) =>
+      (await workoutsRepo.listCompleted(userId, bounds, WINDOW_LIMIT)).items,
+    recentWorkouts: async (userId, limit) => (await workouts.list(userId, { limit })).items,
+    records: (userId) => records.list(userId),
+  });
+
   const api = express.Router();
   // Public
   api.use(healthRouter({ db, version: config.version }));
   if (!config.isProduction) api.use(docsRouter(config.version));
   // Everything below requires a verified Cognito access token
   api.use(authenticate(verifier), createUserRateLimiter());
+  api.use(dashboardRouter(dashboard));
   api.use(profileRouter({ db }));
   api.use(goalsRouter({ db }));
   api.use(exercisesRouter(exercises));

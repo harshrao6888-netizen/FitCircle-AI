@@ -206,7 +206,7 @@ function Chat({ id }: { id: string }) {
 
       <form
         onSubmit={submit}
-        className="sticky bottom-24 mt-4 rounded-2xl border bg-background p-2 shadow-sm lg:bottom-4"
+        className="sticky bottom-24 mt-4 rounded-2xl border bg-background p-2 shadow-sm focus-within:ring-[3px] focus-within:ring-ring/50 lg:bottom-4"
       >
         <label htmlFor="coach-message" className="sr-only">
           Message the coach

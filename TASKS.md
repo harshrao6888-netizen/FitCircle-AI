@@ -98,11 +98,19 @@ Verified 2026-12-18: 130 unit + 62 integration tests pass; lint, typecheck and b
 
 Verified 2026-12-21: 165 unit + 73 integration tests pass; format, lint, typecheck and build clean.
 
-## Phase 7 — Dashboard, UI, PWA ⏳
+## Phase 7 — Dashboard, UI, PWA ✅
 
-- ⏳ Dashboard API + UI
-- ⏳ Empty/loading/error states, responsive + a11y pass
-- ⏳ PWA manifest, icons, service worker, offline state
+- ✅ Shared: `calc/dashboard.ts` (week activity per day, consistency over the 4 full Mon–Sun weeks capped at 100% and hidden until the account is 7 days old), `isoWeekday`, `weekStart`, `daysBetween` (+ tests)
+- ✅ Dashboard API `GET /dashboard`: today's routine or rest day, active workout (stale pointer ignored), week (workouts counted on the local completion day), consistency, weight stats, 5 recent PRs, 5 recent workouts; reads through other modules' repositories, all scoped to the signed-in user
+- ✅ Web dashboard: greeting, today card (start routine, empty workout, resume), stats (week, consistency, weight in the user's units), weekly activity chart (HTML bars, hover tooltips, screen-reader table), recent PRs and workouts, AI coach shortcut; skeleton, error with retry, new-user empty states; refetched on every visit
+- ✅ PWA: manifest, standard, maskable and Apple touch icons (`apps/web/scripts/generate-icons.sh`), Workbox precache of static assets only, `/api/*` NetworkOnly, offline app shell for deep links, update prompt instead of silent reload, iOS meta tags
+- ✅ Offline banner and an "only on this device" banner linking back to an unsynced workout
+- ✅ Accessibility and responsive pass (code audit): all icon buttons labelled; 44px buttons on touch screens; focus indicators added to the coach composer and mode badge; no click handlers on non-interactive elements; `ComingSoon` placeholder removed
+- ✅ Tests: calc and service unit tests (incl. timezone edge), 4 dashboard integration tests (empty state, routine/active/completed flow, isolation, auth), dashboard page and banner tests; fixed two tests whose `beforeEach` returned the mock (Vitest then called it as a cleanup hook)
+- ✅ PWA check in Chromium (Lighthouse 12 has no PWA category): service worker active, no manifest or installability errors, offline deep link loads
+- ⏳ Visual check of the signed-in pages on a real phone (iOS Safari, Android Chrome) — needs your account; planned in Phase 8 manual testing
+
+Verified 2026-12-21: 181 unit + 77 integration tests pass; format, lint, typecheck, build and `pnpm audit --prod` clean.
 
 ## Phase 8 — Testing and deployment ⏳
 

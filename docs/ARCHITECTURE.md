@@ -209,7 +209,7 @@ The Amplify Auth `fetchAuthSession()` call supplies the access token for each AP
 
 ### 6.4 PWA
 
-`vite-plugin-pwa` (Workbox) precaches the static assets only. `/api/*` uses **NetworkOnly**, so no API caching. The app has a manifest, maskable icons, an offline banner and an offline fallback page. The active workout keeps working offline against the local draft and syncs when the connection returns. This is the only offline write path, and it is limited to the one active session. It is **not** general offline sync.
+`vite-plugin-pwa` (Workbox) precaches the static assets only. `/api/*` uses **NetworkOnly**, so no API caching. The app has a manifest, maskable and Apple touch icons (`apps/web/scripts/generate-icons.sh`) and an offline banner. The offline fallback is the precached app shell: any deep link opens offline, and pages show their own error state for data they can't load. A new version waits for the user to choose **Reload** (a toast), so an update never interrupts a workout. A banner on other pages links back to a workout whose changes are only on the device. The active workout keeps working offline against the local draft and syncs when the connection returns. This is the only offline write path, and it is limited to the one active session. It is **not** general offline sync.
 
 ## 7. Architectural decision records (summary)
 
@@ -232,3 +232,7 @@ The Amplify Auth `fetchAuthSession()` call supplies the access token for each AP
 | 15  | AI checks before the stream, reply over SSE after                                                 | Quota, ownership and burst limit return normal JSON errors; once `meta` is sent, failures are `error` events and the reply is saved |
 | 16  | Rolling summary in batches of 6, in the background                                                | One summary call per ~3 exchanges instead of per message; never delays or fails a reply                                             |
 | 17  | Coach markdown rendered by a small in-house parser to React elements                              | No raw HTML from model output (no `dangerouslySetInnerHTML`, no extra dependency); links shown as text                              |
+| 18  | Dashboard consistency uses 4 full Mon–Sun weeks, capped at 100%                                   | Matches PRD §4.8 exactly; the coach keeps its rolling window (it explains trends, the dashboard scores)                             |
+| 19  | Dashboard week chart is plain HTML/CSS bars                                                       | Keeps Recharts (~117 KB gz) off the home page; one series, so no legend; a screen-reader table carries the data                     |
+| 20  | Service worker updates on user prompt, not automatically                                          | Reloading mid-workout would be jarring; the draft is safe either way                                                                |
+| 21  | 44px buttons on touch screens only (`pointer-coarse:`)                                            | PRD touch-target rule without bloating dense desktop layouts                                                                        |

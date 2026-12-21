@@ -1,6 +1,6 @@
 # FitCircle AI — REST API
 
-Status: auth, profile, goals, account, exercises, routines, workouts, history, records, progress and the AI coach are implemented (Phases 1–6); the remaining sections are the approved design. The machine-readable OpenAPI 3.1 spec for implemented routes is generated from the shared Zod schemas: it is committed as [`docs/openapi.json`](openapi.json) (`pnpm --filter @fitcircle/api openapi`) and served at `GET /api/v1/docs/openapi.json` outside production. A test fails if a mounted route is missing from it.
+Status: auth, profile, goals, account, exercises, routines, workouts, history, records, progress the AI coach and the dashboard are implemented (Phases 1–7). The machine-readable OpenAPI 3.1 spec for implemented routes is generated from the shared Zod schemas: it is committed as [`docs/openapi.json`](openapi.json) (`pnpm --filter @fitcircle/api openapi`) and served at `GET /api/v1/docs/openapi.json` outside production. A test fails if a mounted route is missing from it.
 
 ## 1. Conventions
 
@@ -134,7 +134,7 @@ Errors found before the stream starts (validation, quota, ownership) return norm
 
 ### Dashboard and account
 
-| Method | Path         | Notes                                                                                                                                                                                              |
-| ------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/dashboard` | `{ greetingName, today, todayRoutine \| restDay, activeSession?, week: { completed, target, days[] }, consistency, weight: { current, starting, target, change }, recentPrs[], recentWorkouts[] }` |
-| DELETE | `/account`   | `{ confirm: "DELETE" }`. Deletes all data and the Cognito user. `204`. The client then signs out                                                                                                   |
+| Method | Path         | Notes                                                                                                                                                                                                                                                                                                                                                                          |
+| ------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/dashboard` | `{ greetingName, today, weekday, todayRoutine?, restDay, activeSession?, week: { start, completed, target, days[{ date, workouts, minutes }] }, consistency: { from, to, completed, target, pct \| null }, weight (as progress stats), recentPrs[5], recentWorkouts[5] }`. Workouts count on the local day they were completed. Type: `packages/shared/src/types/dashboard.ts` |
+| DELETE | `/account`   | `{ confirm: "DELETE" }`. Deletes all data and the Cognito user. `204`. The client then signs out                                                                                                                                                                                                                                                                               |
