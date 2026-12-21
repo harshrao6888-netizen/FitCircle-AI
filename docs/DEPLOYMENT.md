@@ -134,7 +134,7 @@ Files: `infrastructure/{budget,cognito,dynamodb,backend,github-deploy}.yml`, `in
    | `/fitcircle/prod/deploy/GHCR_USER`         | String       | GitHub user that owns the token              |
    | `/fitcircle/prod/deploy/GHCR_TOKEN`        | SecureString | GitHub token with only `read:packages`       |
 
-8. **GitHub deploy role:** stack `fitcircle-prod-github` from `github-deploy.yml` (`GitHubRepository=<owner/repo>`, `InstanceId`). In GitHub, create the Environment **`prod`** (add yourself as required reviewer) with variables `AWS_REGION=ap-south-1`, `API_INSTANCE_ID`, `API_DOMAIN`, `AWS_DEPLOY_ROLE_ARN`.
+8. **GitHub deploy role:** stack `fitcircle-prod-github` from `github-deploy.yml` (`GitHubRepository=<owner/repo>`, `InstanceId`). In GitHub, create the Environment **`prod`** (add yourself as required reviewer) with variables `AWS_REGION=ap-south-1`, `API_INSTANCE_ID`, `API_DOMAIN`, `AWS_DEPLOY_ROLE_ARN`. Deploys stay off until you also set the **repository** variable `DEPLOY_ENABLED=true` (do this last, once steps 1–8 are done).
 9. **TLS:** Session Manager → the instance → run the deploy workflow once (it ships the server files and stops with "No TLS certificate"), then `sudo /opt/fitcircle/bootstrap-tls.sh <email>`, then run the workflow again. Check `https://api.<domain>/api/v1/health`.
 10. **Seed** (with approval): `sudo /opt/fitcircle/seed.sh` (idempotent; only system exercises).
 11. **Frontend:** Amplify → host the repo, monorepo app root `apps/web` (uses `amplify.yml`), env vars `VITE_API_BASE_URL=https://api.<domain>/api/v1`, `VITE_AWS_REGION=ap-south-1`, `VITE_COGNITO_*` (prod). SPA rewrite as in §3.1. Replace `api.YOUR-DOMAIN` in `apps/web/customHttp.yml` first. Put the Amplify URL into `FRONTEND_URL` and redeploy the API.

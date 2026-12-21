@@ -21,7 +21,9 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Off until the server exists: set the repository variable DEPLOY_ENABLED=true (docs/DEPLOYMENT.md §6).
+    # (A job-level `if` can't see the prod Environment's variables, so this one is repository-level.)
+    if: vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     environment: prod
     env:

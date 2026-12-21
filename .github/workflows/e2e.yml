@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   e2e:
+    # Skipped until the dev pool variables are set (README, End-to-end tests).
+    if: vars.DEV_COGNITO_USER_POOL_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
