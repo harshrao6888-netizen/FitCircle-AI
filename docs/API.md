@@ -1,6 +1,6 @@
 # FitCircle AI — REST API
 
-Status: auth, profile, goals, account, exercises, routines, workouts, history, records and progress are implemented (Phases 1–5); the remaining sections are the approved design. The machine-readable OpenAPI 3.1 spec for implemented routes is generated from the shared Zod schemas: it is committed as [`docs/openapi.json`](openapi.json) (`pnpm --filter @fitcircle/api openapi`) and served at `GET /api/v1/docs/openapi.json` outside production. A test fails if a mounted route is missing from it.
+Status: auth, profile, goals, account, exercises, routines, workouts, history, records, progress and the AI coach are implemented (Phases 1–6); the remaining sections are the approved design. The machine-readable OpenAPI 3.1 spec for implemented routes is generated from the shared Zod schemas: it is committed as [`docs/openapi.json`](openapi.json) (`pnpm --filter @fitcircle/api openapi`) and served at `GET /api/v1/docs/openapi.json` outside production. A test fails if a mounted route is missing from it.
 
 ## 1. Conventions
 
@@ -110,13 +110,13 @@ Cursor-based: `?limit=20&cursor=<opaque>`. The default limit is 20 and the maxim
 
 ### AI assistant
 
-| Method | Path                             | Body              | Notes                                                      |
-| ------ | -------------------------------- | ----------------- | ---------------------------------------------------------- |
-| POST   | `/ai/conversations`              | `{ title? }`      | Creates an empty conversation                              |
-| GET    | `/ai/conversations`              | `?limit=&cursor=` | Newest first                                               |
-| GET    | `/ai/conversations/:id/messages` | `?limit=&cursor=` | Ownership verified                                         |
-| POST   | `/ai/conversations/:id/messages` | `{ content }`     | **SSE stream** (see below). Counts against the daily quota |
-| DELETE | `/ai/conversations/:id`          | —                 | Deletes the conversation and all its messages              |
+| Method | Path                             | Body              | Notes                                                                     |
+| ------ | -------------------------------- | ----------------- | ------------------------------------------------------------------------- |
+| POST   | `/ai/conversations`              | `{ title? }`      | Creates an empty conversation                                             |
+| GET    | `/ai/conversations`              | `?limit=&cursor=` | Newest first. `meta` also has `{ available, dailyLimit, remainingToday }` |
+| GET    | `/ai/conversations/:id/messages` | `?limit=&cursor=` | Newest first. Ownership verified (404 if not owned)                       |
+| POST   | `/ai/conversations/:id/messages` | `{ content }`     | **SSE stream** (see below). Counts against the daily quota                |
+| DELETE | `/ai/conversations/:id`          | —                 | Deletes the conversation and all its messages                             |
 
 **SSE events** (`Content-Type: text/event-stream`):
 
@@ -124,9 +124,11 @@ Cursor-based: `?limit=20&cursor=<opaque>`. The default limit is 20 and the maxim
 event: meta    data: {"userMessageId":"…","assistantMessageId":"…","personalized":true}
 event: delta   data: {"text":"Your bench press…"}
 event: done    data: {"usage":{"inputTokens":2911,"outputTokens":412},"remainingToday":17}
-event: error   data: {"code":"AI_UNAVAILABLE","message":"The coach is unavailable right now."}
+event: error   data: {"code":"AI_UNAVAILABLE","message":"The coach is unavailable right now.","partial":true}
 : ping         (comment heartbeat every 15 s)
 ```
+
+Checks that fail before the stream opens are normal JSON errors: `404` (conversation not found or not owned), `429 AI_QUOTA_EXCEEDED` (daily limit), `429 RATE_LIMITED` (5 messages per minute), `503 AI_UNAVAILABLE` (no provider configured). The `error` event `code` is `AI_UNAVAILABLE`, `RATE_LIMITED` (provider busy) or `INTERNAL`. `partial: true` means part of the reply was produced and saved with `status: 'partial'`. If no text was produced, the message is refunded to the daily quota.
 
 Errors found before the stream starts (validation, quota, ownership) return normal JSON errors with the matching HTTP status.
 

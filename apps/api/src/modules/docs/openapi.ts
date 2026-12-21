@@ -1,5 +1,8 @@
 import {
   accountDeleteSchema,
+  aiConversationCreateSchema,
+  aiListQuerySchema,
+  aiMessageCreateSchema,
   exerciseCreateSchema,
   exerciseListQuerySchema,
   exerciseUpdateSchema,
@@ -21,6 +24,7 @@ import {
   workoutUpdateSchema,
 } from '@fitcircle/shared';
 import { z } from 'zod';
+import { aiConversationParamsSchema } from '../ai/ai.schemas';
 import { exerciseParamsSchema } from '../exercises/exercises.schemas';
 import { goalParamsSchema } from '../goals/goals.schemas';
 import { healthQuerySchema } from '../health/health.schemas';
@@ -296,6 +300,49 @@ export const ROUTES: RouteDoc[] = [
     summary: 'Delete an entry',
     tag: 'Progress',
     params: progressParamsSchema,
+    success: [204, 'Deleted'],
+  },
+  {
+    method: 'post',
+    path: '/ai/conversations',
+    summary: 'Start a coach conversation',
+    tag: 'AI coach',
+    body: aiConversationCreateSchema,
+    success: [201, 'Conversation'],
+  },
+  {
+    method: 'get',
+    path: '/ai/conversations',
+    summary: 'My conversations, newest first; meta has { available, dailyLimit, remainingToday }',
+    tag: 'AI coach',
+    query: aiListQuerySchema,
+    success: [200, 'Conversations'],
+  },
+  {
+    method: 'get',
+    path: '/ai/conversations/{id}/messages',
+    summary: 'Messages of a conversation, newest first',
+    tag: 'AI coach',
+    params: aiConversationParamsSchema,
+    query: aiListQuerySchema,
+    success: [200, 'Messages'],
+  },
+  {
+    method: 'post',
+    path: '/ai/conversations/{id}/messages',
+    summary:
+      'Ask the coach. Streams text/event-stream events meta, delta, done and error. Counts against the daily quota (429 AI_QUOTA_EXCEEDED); 503 AI_UNAVAILABLE when not configured',
+    tag: 'AI coach',
+    params: aiConversationParamsSchema,
+    body: aiMessageCreateSchema,
+    success: [200, 'SSE stream'],
+  },
+  {
+    method: 'delete',
+    path: '/ai/conversations/{id}',
+    summary: 'Delete a conversation and its messages',
+    tag: 'AI coach',
+    params: aiConversationParamsSchema,
     success: [204, 'Deleted'],
   },
   {

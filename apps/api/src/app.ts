@@ -13,12 +13,23 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authenticate } from './middleware/authenticate';
 import { createGlobalRateLimiter, createUserRateLimiter } from './middleware/rateLimit';
 import { accountRouter } from './modules/account/account.routes';
+import { aiRouter } from './modules/ai/ai.routes';
+import { AIService } from './modules/ai/AIService';
+import { ContextBuilder } from './modules/ai/context/ContextBuilder';
+import { ConversationRepository } from './modules/ai/conversations/ConversationRepository';
+import { ConversationService } from './modules/ai/conversations/ConversationService';
+import { MessageRepository } from './modules/ai/conversations/MessageRepository';
+import { PromptManager } from './modules/ai/prompts/PromptManager';
+import { createAIProvider, type AIProvider } from './modules/ai/provider';
+import { UsageRepository } from './modules/ai/usage/UsageRepository';
+import { UsageService } from './modules/ai/usage/UsageService';
 import { ExercisesRepository } from './modules/exercises/exercises.repository';
 import { docsRouter } from './modules/docs/docs.routes';
 import { exercisesRouter } from './modules/exercises/exercises.routes';
 import { ExercisesService } from './modules/exercises/exercises.service';
 import { goalsRouter } from './modules/goals/goals.routes';
 import { healthRouter } from './modules/health/health.routes';
+import { ProfileRepository } from './modules/profile/profile.repository';
 import { profileRouter } from './modules/profile/profile.routes';
 import { ProgressRepository } from './modules/progress/progress.repository';
 import { progressRouter } from './modules/progress/progress.routes';
@@ -39,12 +50,21 @@ export interface AppDeps {
   db: Database;
   verifier: TokenVerifier;
   identity: IdentityProvider;
+  /** Override the AI provider (tests). Defaults to the one chosen by AI_PROVIDER; null = unavailable. */
+  aiProvider?: AIProvider | null;
 }
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
 /** Express app factory. Dependencies are injected so tests can swap the database and logger. */
-export function createApp({ config, logger, db, verifier, identity }: AppDeps): Express {
+export function createApp({
+  config,
+  logger,
+  db,
+  verifier,
+  identity,
+  aiProvider,
+}: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -97,7 +117,38 @@ export function createApp({ config, logger, db, verifier, identity }: AppDeps): 
     async (userId) => (await workoutsRepo.getUserState(userId))?.timezone ?? 'UTC',
   );
   const workouts = new WorkoutsService(workoutsRepo, exercises, routines, records);
-  const progress = new ProgressService(new ProgressRepository(db));
+  const progressRepo = new ProgressRepository(db);
+  const progress = new ProgressService(progressRepo);
+  const recordsRepo = new RecordsRepository(db);
+
+  // AI coach: reads other modules' data through their repositories, always scoped by userId.
+  const conversations = new ConversationService(
+    new ConversationRepository(db),
+    new MessageRepository(db),
+  );
+  const profileRepo = new ProfileRepository(db);
+  const ai = new AIService({
+    provider: aiProvider === undefined ? createAIProvider(config.ai) : aiProvider,
+    conversations,
+    usage: new UsageService(new UsageRepository(db), config.ai.dailyMessageLimit),
+    context: new ContextBuilder({
+      exerciseCatalog: async (userId) =>
+        (await exercises.list(userId, { owner: 'all' })).map((e) => ({
+          exerciseId: e.exerciseId,
+          name: e.name,
+        })),
+      activeRoutines: (userId) => routines.list(userId, 'active'),
+      completedSessions: async (userId, bounds) =>
+        (await workoutsRepo.listCompleted(userId, bounds, 200)).items,
+      exerciseHistory: (userId, exerciseId) => recordsRepo.allHistory(userId, exerciseId),
+      records: (userId) => recordsRepo.list(userId),
+      progress: (userId, from, to) => progressRepo.list(userId, to, from),
+    }),
+    prompts: new PromptManager(),
+    getUser: (userId) => profileRepo.get(userId),
+    maxOutputTokens: config.ai.maxOutputTokens,
+    logger,
+  });
 
   const api = express.Router();
   // Public
@@ -112,6 +163,8 @@ export function createApp({ config, logger, db, verifier, identity }: AppDeps): 
   api.use(workoutsRouter(workouts));
   api.use(recordsRouter(records));
   api.use(progressRouter(progress));
+  api.use(aiRouter(ai, conversations));
+  app.locals.ai = ai;
   api.use(accountRouter({ db, identity }));
   app.use(API_PREFIX, api);
 

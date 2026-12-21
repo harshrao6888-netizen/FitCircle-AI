@@ -2,7 +2,7 @@
 
 Legend: ✅ done · 🔄 in progress · ⏳ pending · ⛔ blocked
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-21_
 
 ## Phase 0 — Planning and documentation ✅
 
@@ -80,13 +80,23 @@ Verified 2026-12-18: 107 unit + 49 integration tests pass; lint, typecheck and b
 
 Verified 2026-12-18: 130 unit + 62 integration tests pass; lint, typecheck and build clean.
 
-## Phase 6 — AI coach ⏳
+## Phase 6 — AI coach ✅
 
-- ⏳ Provider interface, OpenAI + Mock providers
-- ⏳ Context builder, prompt manager
-- ⏳ Conversations/messages, SSE streaming
-- ⏳ Quota, burst limit, consent, rolling summary
-- ⏳ Coach UI
+- ✅ Provider interface; OpenAI provider (Responses API, `stream: true`, `store: false`, model from `OPENAI_MODEL` only) and deterministic Mock provider (`AI_PROVIDER=mock`, the default)
+- ✅ Shared `calc/training.ts` (consistency vs weekly target, muscle balance, strength trend) with unit tests
+- ✅ Context builder: deterministic intent rules (exercise name/alias, progress, consistency, routine, weight), targeted reads only, values in the user's units, untrusted free text truncated and quoted, ≤ 2,500-token budget with sections dropped by priority, `contextSections` stored on the reply
+- ✅ Prompt manager: versioned system prompt `v1` (grounding, "From your logs" / "Suggestions", safety, scope, injection rules), history window of 12 messages, summary request
+- ✅ Conversations API: create, list (with availability and remaining quota), messages (paginated, cursor checked against the conversation), delete with messages; not owned → 404
+- ✅ SSE streaming: checks first as JSON errors, then `meta`/`delta`/`done`/`error`, 15 s heartbeats, `X-Accel-Buffering: no`, provider aborted on client disconnect; 60 s total / 15 s first-token timeouts; one retry only before the first token
+- ✅ Daily quota (conditional update on Users, reset at local midnight, refunded when no text was produced), 5/min burst limit, token accounting, partial replies saved
+- ✅ Consent: personalised vs general mode (no personal data sent, asserted with a spy), version bump asks again; consent sheet on first visit, badge on coach pages, "AI coach data sharing" card in Profile & settings
+- ✅ Rolling summary in the background once 6 messages have left the window
+- ✅ Web: conversation list (new, open, delete, quota, unavailable state), chat page (streamed markdown rendered without HTML, stop, example questions, load earlier, interrupted/failed replies, quota and limit-reached state, rejected question returned to the composer, not-found state)
+- ✅ Tests: intent, context builder, prompt, provider mapping, service (retry, timeouts, refunds) unit tests; integration (ownership, quota 21st → 429, consent isolation, partial on abort, outage leaves other endpoints healthy, summary); SSE parser, markdown and chat page tests
+- ✅ `docs/openapi.json` excluded from Prettier so regenerating it never fails the format check
+- ⏳ Choose `OPENAI_MODEL` (D14) and run the 15-question manual evaluation against the real model (AI_INTEGRATION §10); until then development uses the mock provider
+
+Verified 2026-12-21: 165 unit + 73 integration tests pass; format, lint, typecheck and build clean.
 
 ## Phase 7 — Dashboard, UI, PWA ⏳
 

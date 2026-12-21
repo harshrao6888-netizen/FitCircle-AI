@@ -1,6 +1,6 @@
 # FitCircle AI — AI Coach Integration
 
-Status: **Draft for approval (Phase 0)**
+Status: **Implemented (Phase 6)**. The real-model evaluation (§10) runs once `OPENAI_MODEL` is chosen (D14).
 
 ## 1. Goals
 
@@ -131,7 +131,7 @@ Prompts are versioned in code (`prompts/v1.ts`), and `promptVersion` is stored o
 ## 6. Conversation memory
 
 - Input = system prompt + context block + `summary` (if any) + the last **12 messages** (trimmed to ~1,500 tokens).
-- When more than 12 unsummarized older messages exist, `ConversationService` calls `provider.complete()` (max 300 output tokens) to update the rolling `summary` stored on the conversation. Its tokens are tracked but not counted against the daily _message_ limit.
+- When at least 6 messages have fallen out of the 12-message window and are not yet summarized, `ConversationService` calls `provider.complete()` (max 300 output tokens) to update the rolling `summary` stored on the conversation. This runs in the background after the reply has finished streaming. Its tokens are tracked but not counted against the daily _message_ limit. If it fails, the next reply simply tries again.
 - No memory is shared across conversations beyond profile and fitness memory.
 
 ## 7. Consent

@@ -127,7 +127,9 @@ Email is **not** stored. It is read from the Cognito ID token on the client when
 
 ### 3.9 AIConversations
 
-`{ userId, conversationId, title, summary?, summarizedThroughMessageId?, messageCount, lastMessageAt, createdAt, updatedAt }`
+`{ userId, conversationId, title, titled?, summary?, summarizedThroughMessageId?, messageCount, lastMessageAt?, createdAt, updatedAt }`
+
+`titled` is set once the title was given or taken from the first question (the first 60 characters).
 
 ### 3.10 AIMessages
 

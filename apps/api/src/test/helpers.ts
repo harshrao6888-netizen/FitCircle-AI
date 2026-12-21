@@ -1,4 +1,4 @@
-import { createApp } from '../app';
+import { createApp, type AppDeps } from '../app';
 import type { IdentityProvider } from '../auth/identityProvider';
 import { loadConfig, type Config } from '../config/env';
 import { createLogger } from '../config/logger';
@@ -38,7 +38,10 @@ export function fakeIdentity(): FakeIdentity {
   return identity;
 }
 
-export function testApp(overrides: Record<string, string | undefined> = {}) {
+export function testApp(
+  overrides: Record<string, string | undefined> = {},
+  deps: Pick<AppDeps, 'aiProvider'> = {},
+) {
   const config = testConfig(overrides);
   const db = createDatabase(config.aws);
   const identity = fakeIdentity();
@@ -48,6 +51,7 @@ export function testApp(overrides: Record<string, string | undefined> = {}) {
     db,
     verifier: testVerifier(config.cognito),
     identity,
+    ...deps,
   });
   const tokenFor = (userId: string) => signAccessToken(config.cognito, userId);
   const bearer = (userId: string) => ({ Authorization: `Bearer ${tokenFor(userId)}` });

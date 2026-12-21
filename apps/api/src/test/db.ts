@@ -1,12 +1,16 @@
+import type { AppDeps } from '../app';
 import type { Database } from '../database/client';
 import { afterAll, beforeAll } from 'vitest';
 import { dropTables, ensureTables } from '../database/schema';
 import { testApp } from './helpers';
 
 /** Integration-test app backed by a fresh, uniquely-prefixed set of DynamoDB Local tables. */
-export function integrationApp(name: string) {
+export function integrationApp(
+  name: string,
+  options: { env?: Record<string, string>; deps?: Pick<AppDeps, 'aiProvider'> } = {},
+) {
   const prefix = `fitcircle-it-${name}-${Date.now().toString(36)}`;
-  const ctx = testApp({ DYNAMODB_TABLE_PREFIX: prefix });
+  const ctx = testApp({ ...options.env, DYNAMODB_TABLE_PREFIX: prefix }, options.deps);
   beforeAll(async () => {
     await ensureTables(ctx.db.client, prefix);
   });

@@ -3,6 +3,7 @@ import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
+import { ChatPage } from '@/features/coach/ChatPage';
 import { CoachPage } from '@/features/coach/CoachPage';
 import { ExerciseDetailPage } from '@/features/exercises/ExerciseDetailPage';
 import { ExerciseLibraryPage } from '@/features/exercises/ExerciseLibraryPage';
@@ -64,6 +65,7 @@ export const routes: RouteObject[] = [
               { path: 'history', element: <HistoryPage /> },
               { path: 'history/:id', element: <WorkoutSummaryPage /> },
               { path: 'coach', element: <CoachPage /> },
+              { path: 'coach/:id', element: <ChatPage /> },
               { path: 'profile', element: <ProfilePage /> },
               { path: '*', element: <NotFoundPage /> },
             ],

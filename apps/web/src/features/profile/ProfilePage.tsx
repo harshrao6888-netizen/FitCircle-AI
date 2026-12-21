@@ -3,6 +3,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { PageHeader } from '@/components/PageHeader';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AccountCard } from './AccountCard';
+import { AiConsentCard } from './AiConsentCard';
 import { useProfile } from './api';
 import { GoalCard } from './GoalCard';
 import { ProfileDetailsCard } from './ProfileDetailsCard';
@@ -21,9 +22,7 @@ export function ProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle>Body weight</CardTitle>
-            <CardDescription>
-              Log new weigh-ins from the Progress page (coming in Phase 5).
-            </CardDescription>
+            <CardDescription>Log new weigh-ins from the Progress page.</CardDescription>
           </CardHeader>
           <dl className="grid grid-cols-2 gap-4">
             <div>
@@ -41,6 +40,7 @@ export function ProfilePage() {
           </dl>
         </Card>
         <ProfileDetailsCard profile={profile} />
+        <AiConsentCard profile={profile} />
         <Card>
           <CardHeader>
             <CardTitle>Appearance</CardTitle>
