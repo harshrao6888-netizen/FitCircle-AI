@@ -44,7 +44,7 @@ describe('infrastructure/dynamodb.yml', () => {
   it('keeps data safe: point-in-time recovery on and tables retained on stack deletion', () => {
     for (const t of Object.values(template.Resources)) {
       expect(t.Properties.PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled).toBe(true);
-      expect(t.DeletionPolicy).toBe('Retain');
+      expect(t.DeletionPolicy).toBe('RetainExceptOnCreate');
     }
   });
 });

@@ -1,7 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   FitCircle AI - the 10 DynamoDB tables (docs/DATABASE.md). On-demand billing, point-in-time
-  recovery, deletion protection and AWS-owned encryption. Keys must match
+  recovery, deletion protection and AWS-owned encryption. Tables are kept if the stack is
+  deleted or replaced, but removed if the first create fails (RetainExceptOnCreate), so a
+  failed attempt leaves nothing behind to block the next one. Keys must match
   apps/api/src/database/tables.ts (a unit test checks this). Stack: fitcircle-prod-dynamodb.
 
 Parameters:
@@ -17,7 +19,7 @@ Conditions:
 Resources:
   UsersTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-Users
@@ -37,7 +39,7 @@ Resources:
 
   FitnessGoalsTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-FitnessGoals
@@ -61,7 +63,7 @@ Resources:
 
   ExercisesTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-Exercises
@@ -85,7 +87,7 @@ Resources:
 
   WorkoutRoutinesTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-WorkoutRoutines
@@ -109,7 +111,7 @@ Resources:
 
   WorkoutSessionsTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-WorkoutSessions
@@ -144,7 +146,7 @@ Resources:
 
   PersonalRecordsTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-PersonalRecords
@@ -168,7 +170,7 @@ Resources:
 
   ProgressLogsTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-ProgressLogs
@@ -192,7 +194,7 @@ Resources:
 
   AIConversationsTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-AIConversations
@@ -216,7 +218,7 @@ Resources:
 
   AIMessagesTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-AIMessages
@@ -240,7 +242,7 @@ Resources:
 
   ExerciseHistoryTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub fitcircle-${Environment}-ExerciseHistory
