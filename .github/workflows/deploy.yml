@@ -49,6 +49,29 @@ jobs:
         with:
           ref: ${{ env.SHA }}
 
+      # Sign in to AWS first, so a trust problem fails in seconds, not after the image builds.
+      - name: Sign in to AWS (OIDC)
+        id: aws
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # On a failed sign-in, show what the role's trust policy is compared with (never the token).
+      - name: Explain a failed AWS sign-in
+        if: failure() && steps.aws.outcome == 'failure'
+        env:
+          ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          claims="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" |
+            python3 -c 'import sys,json,base64; t=json.load(sys.stdin)["value"].split(".")[1]; c=json.loads(base64.urlsafe_b64decode(t+"="*(-len(t)%4))); print("sub:", c.get("sub")); print("aud:", c.get("aud"))')"
+          echo "GitHub token claims (the role trusts sub = repo:<GitHubRepository>:environment:<Environment>):"
+          echo "$claims"
+          echo "Role requested: name '${ROLE_ARN##*:role/}', ARN length ${#ROLE_ARN}, starts with arn:aws:iam:: $([[ $ROLE_ARN == arn:aws:iam::* ]] && echo yes || echo NO)"
+          [[ "$ROLE_ARN" =~ [[:space:]] ]] && echo "The AWS_DEPLOY_ROLE_ARN variable contains a space or line break." || true
+          exit 1
+
       - name: Image names (GHCR names are lowercase)
         id: image
         run: |
@@ -97,11 +120,6 @@ jobs:
             ${{ steps.image.outputs.web }}:latest
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
-
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
 
       - name: Deploy on the instance (SSM Run Command)
         env:
