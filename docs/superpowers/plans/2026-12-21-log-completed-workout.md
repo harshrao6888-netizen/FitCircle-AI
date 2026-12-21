@@ -32,10 +32,12 @@
 ### Task 1: Shared schema
 
 **Files:**
+
 - Modify: `packages/shared/src/schemas/workouts.ts:58-61`
 - Test: `packages/shared/src/schemas/workouts.test.ts` (create)
 
 **Interfaces:**
+
 - Produces: `workoutCompleteSchema` = `{ expectedVersion?: number; startedAt?: string (ISO datetime w/ offset); completedAt?: string }`, `.strict()`, refine: both or neither (error path `startedAt`). `WorkoutCompleteInput` updated.
 
 - [ ] **Step 1: Write failing tests** — `accepts both times`, `accepts neither`, `rejects only one` (`safeParse({ completedAt }).success === false`), `rejects non-ISO` (`'17:30'`).
@@ -47,11 +49,13 @@
 ### Task 2: API — complete with given times
 
 **Files:**
+
 - Modify: `apps/api/src/modules/workouts/workouts.controller.ts:40-44`, `apps/api/src/modules/workouts/workouts.service.ts:399-447`
 - Test: `apps/api/src/modules/workouts/__tests__/workouts.int.test.ts`
 - Docs: `docs/API.md:92`, `docs/ARCHITECTURE.md` §7 (one ADR line), regenerate `docs/openapi.json`
 
 **Interfaces:**
+
 - Consumes: Task 1 schema.
 - Produces: `WorkoutsService.complete(userId, sessionId, expectedVersion?: number, times?: { startedAt: string; completedAt: string }): Promise<WorkoutSession>`.
 
@@ -70,11 +74,13 @@
 ### Task 3: Web — "Already done?" flow
 
 **Files:**
+
 - Modify: `apps/web/src/features/workout/session.ts` (helper), `apps/web/src/features/workout/api.ts:38-48`, `apps/web/src/features/workout/ActiveWorkoutPage.tsx`
 - Create: `apps/web/src/features/workout/components/LogCompletedDialog.tsx`
 - Test: `apps/web/src/features/workout/session.test.ts`, `apps/web/src/features/workout/components/LogCompletedDialog.test.tsx` (create)
 
 **Interfaces:**
+
 - Consumes: Task 2 endpoint body.
 - Produces:
   - `markFilledSetsDone(s: WorkoutSession): WorkoutSession` — non-skipped exercises: set `completed: true` where reps > 0 (rep-based) or durationSec > 0 (timed); others untouched.

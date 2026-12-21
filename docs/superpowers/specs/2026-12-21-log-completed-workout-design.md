@@ -4,7 +4,7 @@
 
 ## Intent
 
-Users log workouts in two ways: live, while training (handled well today), or *after* training, by
+Users log workouts in two ways: live, while training (handled well today), or _after_ training, by
 adding exercises and typing in weights/reps at the end. The second case breaks today:
 
 - `durationSec` is computed as `now − startedAt` (`workouts.service.ts` `complete`), so a 60-minute
@@ -43,6 +43,7 @@ datetimes), given together or not at all.
 
 **API** — `POST /workouts/:id/complete` accepts `startedAt` + `completedAt`. When given, the server
 checks (400 `VALIDATION_ERROR` otherwise):
+
 - `startedAt < completedAt`;
 - `completedAt ≤ now` (small clock-skew allowance, ~1 min);
 - both fall on today's local date in the user's timezone (`localDateIn(timezone, …)` equals today).
@@ -54,6 +55,7 @@ an already completed workout is returned as-is. History, records and streaks key
 and `localDate`, which both stay "today", so nothing else changes.
 
 **Web** (`ActiveWorkoutPage.tsx`)
+
 - Outline "Already done?" button next to Finish.
 - Dialog: two `type="time"` inputs.
   - Finished at: prefilled with the current time.
