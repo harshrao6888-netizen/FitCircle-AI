@@ -86,7 +86,7 @@ fitcircle-ai/
 │       └── package.json
 ├── packages/shared/
 │   └── src/ types/ schemas/ constants/ calc/   # calc = pure metric functions (volume, PRs, …)
-├── infrastructure/              # CloudFormation templates, nginx.conf, docker-compose.prod.yml
+├── infrastructure/              # CloudFormation templates, nginx.conf, compose.yaml
 ├── docs/  .github/workflows/  docker-compose.yml  .env.example  CLAUDE.md  README.md  TASKS.md
 ```
 
