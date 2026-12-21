@@ -11,7 +11,7 @@ Parameters:
   GitHubRepository:
     Type: String
     AllowedPattern: '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
-    Description: owner/repo, e.g. my-user/fitcircle-ai
+    Description: owner/repo exactly as GitHub shows it (same upper/lower case), e.g. my-user/FitCircle-AI
   InstanceId:
     Type: AWS::EC2::Instance::Id
     Description: The API instance (output InstanceId of the backend stack).
@@ -48,9 +48,17 @@ Resources:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
               # Only jobs that run in the protected GitHub Environment of this repository. GitHub
-              # owner and repository names are case-insensitive, so the parameter's case doesn't matter.
-              StringEqualsIgnoreCase:
-                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:environment:${Environment}
+              # sends the subject either as repo:owner/repo:environment:env or with immutable
+              # numeric IDs, repo:owner@123/repo@456:environment:env; both are accepted. Owner and
+              # repository names can't contain '@' or '/', so the wildcards only match those IDs.
+              # Names are compared as GitHub writes them: give GitHubRepository in the same case.
+              StringLike:
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${GitHubRepository}:environment:${Environment}
+                  - !Sub
+                    - repo:${Owner}@*/${Repo}@*:environment:${Environment}
+                    - Owner: !Select [0, !Split ['/', !Ref GitHubRepository]]
+                      Repo: !Select [1, !Split ['/', !Ref GitHubRepository]]
       Policies:
         - PolicyName: deploy-via-ssm
           PolicyDocument:
