@@ -38,6 +38,9 @@ const toSession = ({ userId: _u, ...s }: SessionItem): WorkoutSession => s;
 const compact = <T extends object>(o: T): T =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
+/** Allowance for a phone clock slightly ahead of the server's. */
+const CLOCK_SKEW_MS = 60_000;
+
 const versionConflict = () =>
   new AppError(
     'VERSION_CONFLICT',
@@ -401,6 +404,7 @@ export class WorkoutsService {
     userId: string,
     sessionId: string,
     expectedVersion?: number,
+    times?: { startedAt: string; completedAt: string },
   ): Promise<WorkoutSession> {
     const current = await this.getItem(userId, sessionId);
     if (current.status === 'completed')
@@ -421,11 +425,16 @@ export class WorkoutsService {
       );
     }
     const now = this.clock();
-    const elapsed = Math.floor((now.getTime() - Date.parse(current.startedAt)) / 1000);
+    const logged = times && (await this.loggedTimes(userId, times, now));
+    const startedAt = logged?.startedAt ?? current.startedAt;
+    const completedAt = logged?.completedAt ?? now.toISOString();
+    const elapsed = Math.floor((Date.parse(completedAt) - Date.parse(startedAt)) / 1000);
     const next: SessionItem = {
       ...current,
       status: 'completed',
-      completedAt: now.toISOString(),
+      startedAt,
+      completedAt,
+      localDate: logged?.localDate ?? current.localDate,
       durationSec: Math.max(0, Math.min(RANGES.durationSec.max, elapsed)),
       summary,
       derivedState: 'pending',
@@ -443,6 +452,32 @@ export class WorkoutsService {
       );
     if (fresh.version !== current.version) throw versionConflict();
     throw new AppError('CONFLICT', 409, 'Could not finish the workout, please try again');
+  }
+
+  /**
+   * Checks times given for a workout logged after training: both today in the user's timezone,
+   * start before finish, finish not in the future. The workout then counts for today.
+   */
+  private async loggedTimes(
+    userId: string,
+    times: { startedAt: string; completedAt: string },
+    now: Date,
+  ): Promise<{ startedAt: string; completedAt: string; localDate: string }> {
+    const timezone = (await this.repo.getUserState(userId))?.timezone ?? 'UTC';
+    const today = localDateIn(timezone, now);
+    const start = new Date(times.startedAt);
+    const end = new Date(times.completedAt);
+    const errors: { path: string; message: string }[] = [];
+    if (start.getTime() >= end.getTime())
+      errors.push({ path: 'startedAt', message: 'Must be before the finish time' });
+    if (end.getTime() > now.getTime() + CLOCK_SKEW_MS)
+      errors.push({ path: 'completedAt', message: "Can't be in the future" });
+    if (localDateIn(timezone, start) !== today)
+      errors.push({ path: 'startedAt', message: 'Must be today' });
+    if (localDateIn(timezone, end) !== today)
+      errors.push({ path: 'completedAt', message: 'Must be today' });
+    if (errors.length) throw new AppError('VALIDATION_ERROR', 400, 'Invalid workout times', errors);
+    return { startedAt: start.toISOString(), completedAt: end.toISOString(), localDate: today };
   }
 
   async discard(userId: string, sessionId: string): Promise<void> {

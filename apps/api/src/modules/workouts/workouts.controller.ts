@@ -1,4 +1,4 @@
-import type { HistoryQuery } from '@fitcircle/shared';
+import type { HistoryQuery, WorkoutCompleteInput as WorkoutComplete } from '@fitcircle/shared';
 import type { Request, Response } from 'express';
 import { requireAuth } from '../../middleware/authenticate';
 import type { WorkoutsService, WorkoutUpdate } from './workouts.service';
@@ -39,8 +39,9 @@ export class WorkoutsController {
 
   complete = async (req: Request, res: Response) => {
     const { userId } = requireAuth(req);
-    const { expectedVersion } = req.valid!.body as { expectedVersion?: number };
-    res.json({ data: await this.service.complete(userId, idOf(req), expectedVersion) });
+    const { expectedVersion, startedAt, completedAt } = req.valid!.body as WorkoutComplete;
+    const times = startedAt && completedAt ? { startedAt, completedAt } : undefined;
+    res.json({ data: await this.service.complete(userId, idOf(req), expectedVersion, times) });
   };
 
   discard = async (req: Request, res: Response) => {
