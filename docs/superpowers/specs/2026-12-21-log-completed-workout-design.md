@@ -82,3 +82,12 @@ and `localDate`, which both stay "today", so nothing else changes.
 - Started at defaults to one hour before Finished at.
 - A workout can't cross midnight (both times must be today), per the today-only rule.
 - Filled sets are auto-marked done only in this flow, not on normal Finish.
+
+## Known limitations (accepted 2026-12-21)
+
+- **Stale "new record" badges on other workouts.** A workout's `summary.newPrs` is computed once,
+  when it is saved, against earlier workouts. Logging a workout whose finish time is earlier than
+  another workout already completed today (same exercise) — or editing a past workout — recomputes
+  the PR records correctly but does not recompute the badges stored on later workouts, so one can
+  still show a record that is no longer one. Records, history, volume and the dashboard are correct.
+  Fix (not planned yet): on save/edit, recompute `newPrs` for later workouts with the same exercises.
