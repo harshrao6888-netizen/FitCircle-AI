@@ -114,7 +114,7 @@ Verified 2026-12-21: 181 unit + 77 integration tests pass; format, lint, typeche
 
 ## Phase 8 — Testing and deployment ⏳
 
-Decisions: production in `ap-south-1`, EC2 **t4g.micro**, the web app and API on one hostname, `fitcircle.harsh-yadav.in`, on the same EC2 instance, E2E with a dedicated test account on the dev pool.
+Decisions: production in Sydney (`ap-southeast-2`, the same region as the dev Cognito pool), EC2 **t4g.micro**, the web app and API on one hostname, `fitcircle.harsh-yadav.in`, on the same EC2 instance, E2E with a dedicated test account on the dev pool.
 
 - ✅ Security suite (`security.int.test.ts`): cross-user 404 sweep over every owned resource, `userId` injection, stolen cursors, no internals in errors; each check in SECURITY.md §4 mapped to its test
 - ✅ Playwright E2E on an isolated stack (API :4100, web :5174, `fitcircle-e2e` tables, mock AI): mobile journey (onboarding → routine → workout with autosave reload → summary → history/PRs → weight → coach → dashboard) and desktop returning-user check; nightly/manual workflow `e2e.yml`

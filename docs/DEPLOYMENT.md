@@ -2,7 +2,7 @@
 
 Status: **Templates, server files and workflows are written and checked (Phase 8). Nothing has been provisioned.** No paid AWS resources, billing changes or production deployments happen without explicit approval.
 
-Decisions: region **ap-south-1**, instance **t4g.micro** (D9), **one hostname for the app and the API: `fitcircle.harsh-yadav.in`** (D8), the **web app served by Nginx on the same EC2 instance** (ARCHITECTURE §7, decision 27), E2E with a **dedicated test account** (D11).
+Decisions: region **ap-southeast-2 (Sydney)**, the same as the dev Cognito pool, instance **t4g.micro** (D9), **one hostname for the app and the API: `fitcircle.harsh-yadav.in`** (D8), the **web app served by Nginx on the same EC2 instance** (ARCHITECTURE §7, decision 27), E2E with a **dedicated test account** (D11).
 
 ## 1. Environments
 
@@ -13,7 +13,7 @@ Decisions: region **ap-south-1**, instance **t4g.micro** (D9), **one hostname fo
 | Database | DynamoDB Local (docker-compose) with prefix `fitcircle-dev` | AWS DynamoDB with prefix `fitcircle-prod` |
 | Auth     | **Dev Cognito user pool** (real AWS; free at this scale)    | Prod Cognito user pool                    |
 | AI       | `AI_PROVIDER=mock` by default, or OpenAI with a dev key     | OpenAI with a prod key (SSM)              |
-| Region   | `ap-south-1` (configurable)                                 | `ap-south-1` (configurable)               |
+| Region   | `ap-southeast-2` (configurable)                             | `ap-southeast-2` (configurable)           |
 
 ## 2. Production architecture
 
@@ -60,12 +60,12 @@ The template `infrastructure/cognito.yml` creates the user pool (email sign-in, 
 
 #### Deploying the dev pool (Phase 2), no CLI needed
 
-1. Sign in to the AWS console for the **non-production** account, in the region you'll use (for example `ap-south-1`).
+1. Sign in to the AWS console for the **non-production** account, in the region you'll use (for example `ap-southeast-2`).
 2. Go to CloudFormation, choose **Create stack → With new resources**, and upload `infrastructure/cognito.yml`.
 3. Stack name `fitcircle-dev-cognito`, parameter `Environment = dev`, then create.
 4. From the stack's **Outputs** tab, copy `UserPoolId` and `UserPoolClientId` into `apps/api/.env` (`COGNITO_*`) and `apps/web/.env` (`VITE_COGNITO_*`).
 
-With the AWS CLI instead: `aws cloudformation deploy --template-file infrastructure/cognito.yml --stack-name fitcircle-dev-cognito --parameter-overrides Environment=dev --region ap-south-1`.
+With the AWS CLI instead: `aws cloudformation deploy --template-file infrastructure/cognito.yml --stack-name fitcircle-dev-cognito --parameter-overrides Environment=dev --region ap-southeast-2`.
 
 ### 3.5 Monitoring
 
@@ -80,22 +80,22 @@ With the AWS CLI instead: `aws cloudformation deploy --template-file infrastruct
 - **AWS Budgets:** a monthly budget of USD 25 with alerts at 50%, 80% and 100% forecast. Created only with your approval because it changes billing settings.
 - **OpenAI:** set a project monthly budget and usage alerts in the OpenAI dashboard.
 
-## 4. Estimated monthly cost (ap-south-1, about 10 users)
+## 4. Estimated monthly cost (ap-southeast-2 Sydney, about 10 users)
 
-> Estimates only. Verify in the AWS Pricing Calculator before provisioning. Free-tier and credit eligibility depend on your account and aren't assumed.
+> Estimates only, from on-demand list prices. Verify in the AWS Pricing Calculator before provisioning. Free-tier and credit eligibility depend on your account and aren't assumed. Sydney costs a few dollars a month more than Mumbai, mostly for EC2.
 
 | Item                                                      | Estimate (USD/month)                                                                                |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| EC2 t4g.micro on-demand (730 h) — chosen                  | ~4–7 (t4g.small ~8–13)                                                                              |
+| EC2 t4g.micro on-demand (730 h) — chosen                  | ~8 (t4g.small ~16)                                                                                  |
 | Public IPv4 / Elastic IP (charged hourly)                 | ~3.6                                                                                                |
-| EBS gp3 20 GB                                             | ~1.6–2                                                                                              |
+| EBS gp3 20 GB                                             | ~2                                                                                                  |
 | DynamoDB on-demand (reads, writes, storage < 1 GB) + PITR | < 1                                                                                                 |
 | Cognito (well within the free MAU tier)                   | 0                                                                                                   |
 | CloudWatch Logs and alarms                                | < 1                                                                                                 |
 | SSM Parameter Store standard, SNS email                   | 0                                                                                                   |
 | Data transfer out (well under the free allowance)         | ~0                                                                                                  |
 | GHCR (private images, within free package storage)        | 0                                                                                                   |
-| **AWS total**                                             | **≈ 9–13 with t4g.micro** (≈ 14–19 with t4g.small); the web app adds nothing                        |
+| **AWS total**                                             | **≈ 14–17 with t4g.micro** (≈ 22–25 with t4g.small); the web app adds nothing                       |
 | Domain (optional, if you don't have one)                  | ~1 (≈ 10–15/year)                                                                                   |
 | **OpenAI API (separate bill)**                            | Typically a few USD with a small model. Worst case ~10–20 with a small model. See AI_INTEGRATION §9 |
 
@@ -111,7 +111,7 @@ With the AWS CLI instead: `aws cloudformation deploy --template-file infrastruct
 
 ## 6. Provisioning runbook (Phase 8, after approval)
 
-Files: `infrastructure/{budget,cognito,dynamodb,backend,github-deploy}.yml`, `infrastructure/server/*`, `apps/web/Dockerfile`, `.github/workflows/deploy.yml`. All templates pass `cfn-lint`; the workflows pass `actionlint`. Console steps work without the AWS CLI (CloudFormation → Create stack → Upload a template file); CLI equivalents are shown. Use region **ap-south-1** for every AWS step.
+Files: `infrastructure/{budget,cognito,dynamodb,backend,github-deploy}.yml`, `infrastructure/server/*`, `apps/web/Dockerfile`, `.github/workflows/deploy.yml`. All templates pass `cfn-lint`; the workflows pass `actionlint`. Console steps work without the AWS CLI (CloudFormation → Create stack → Upload a template file); CLI equivalents are shown. Use region **ap-southeast-2** for every AWS step.
 
 1. **Approve** the cost estimate (§4). The app hostname is `fitcircle.harsh-yadav.in` (D8); `<app hostname>` below means this name.
 2. **Budget:** stack `fitcircle-budget` from `budget.yml` (`AlertEmail=<you>`).
@@ -135,11 +135,11 @@ Files: `infrastructure/{budget,cognito,dynamodb,backend,github-deploy}.yml`, `in
    `FRONTEND_URL` is not a parameter: `deploy.sh` sets it to `https://<app hostname>`.
 
 9. **GitHub deploy role:** stack `fitcircle-prod-github` from `github-deploy.yml` (`GitHubRepository=<owner/repo>`, `InstanceId`; `CreateOidcProvider=false` if IAM → Identity providers already lists `token.actions.githubusercontent.com`). Note `DeployRoleArn`.
-10. **GitHub:** create the Environment **`prod`** (add yourself as required reviewer) with variables `AWS_REGION=ap-south-1`, `INSTANCE_ID`, `APP_DOMAIN`, `AWS_DEPLOY_ROLE_ARN`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` (prod pool; public values). Deploys stay off until the **repository** variable `DEPLOY_ENABLED` is `true` (step 11).
+10. **GitHub:** create the Environment **`prod`** (add yourself as required reviewer) with variables `AWS_REGION=ap-southeast-2`, `INSTANCE_ID`, `APP_DOMAIN`, `AWS_DEPLOY_ROLE_ARN`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` (prod pool; public values). Deploys stay off until the **repository** variable `DEPLOY_ENABLED` is `true` (step 11).
 11. **First deploy and TLS:** set the repository variable `DEPLOY_ENABLED=true` and run the **Deploy** workflow. It ships the server files and stops with "No TLS certificate" (expected). Then in Session Manager → the instance run `sudo /opt/fitcircle/bootstrap-tls.sh <email>`, and run the workflow again. Check `https://<app hostname>/` and `https://<app hostname>/api/v1/health`.
 12. **Seed** (with approval): `sudo /opt/fitcircle/seed.sh` (idempotent; only system exercises).
 13. **Smoke test:** on a phone, open `https://<app hostname>`, register a test account, run the journey by hand (onboarding, routine, workout, coach), install the PWA, then delete the account from Profile.
 
-CLI equivalent for a stack: `aws cloudformation deploy --region ap-south-1 --template-file infrastructure/backend.yml --stack-name fitcircle-prod-backend --capabilities CAPABILITY_IAM --parameter-overrides AppDomain=fitcircle.harsh-yadav.in`.
+CLI equivalent for a stack: `aws cloudformation deploy --region ap-southeast-2 --template-file infrastructure/backend.yml --stack-name fitcircle-prod-backend --capabilities CAPABILITY_IAM --parameter-overrides AppDomain=fitcircle.harsh-yadav.in`.
 
 **Rollback:** re-run the Deploy workflow on an earlier commit, or on the instance `sudo /opt/fitcircle/deploy.sh <previous api image@digest> <previous web image@digest>` (the last good pair is in `/opt/fitcircle/current.env`).

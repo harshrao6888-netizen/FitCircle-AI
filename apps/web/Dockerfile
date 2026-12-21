@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # The web app served by Nginx (decision 27). Build from the repository root:
 #   docker build -f apps/web/Dockerfile \
-#     --build-arg VITE_API_BASE_URL=https://app.example.com/api/v1 --build-arg VITE_AWS_REGION=ap-south-1 \
+#     --build-arg VITE_API_BASE_URL=https://app.example.com/api/v1 --build-arg VITE_AWS_REGION=ap-southeast-2 \
 #     --build-arg VITE_COGNITO_USER_POOL_ID=… --build-arg VITE_COGNITO_CLIENT_ID=… -t fitcircle-web .
 # The VITE_* values are public and baked into the bundle. Nginx config is not in the image:
 # it comes from infrastructure/server/nginx (mounted by docker-compose.prod.yml).
