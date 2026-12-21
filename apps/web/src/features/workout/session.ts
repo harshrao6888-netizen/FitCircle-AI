@@ -122,6 +122,28 @@ export function toggleSetDone(
   }));
 }
 
+/**
+ * For a workout logged after training: every set with values on an exercise that wasn't skipped
+ * counts as done (reps for rep-based exercises, a time for timed ones).
+ */
+export function markFilledSetsDone(s: WorkoutSession): WorkoutSession {
+  return {
+    ...s,
+    exercises: s.exercises.map((e) =>
+      e.skipped
+        ? e
+        : {
+            ...e,
+            sets: e.sets.map((x) =>
+              isSetDone({ ...x, completed: true }, e.snapshot.trackingType)
+                ? { ...x, completed: true }
+                : x,
+            ),
+          },
+    ),
+  };
+}
+
 export const setExercise = (
   s: WorkoutSession,
   entryId: string,

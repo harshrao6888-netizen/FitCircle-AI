@@ -38,8 +38,22 @@ export function useStartWorkout() {
 export function useCompleteWorkout() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, expectedVersion }: { id: string; expectedVersion: number }) =>
-      (await getApi().post<WorkoutSession>(`/workouts/${id}/complete`, { expectedVersion })).data,
+    mutationFn: async ({
+      id,
+      expectedVersion,
+      times,
+    }: {
+      id: string;
+      expectedVersion: number;
+      /** Explicit start/finish for a workout logged after training (today only). */
+      times?: { startedAt: string; completedAt: string };
+    }) =>
+      (
+        await getApi().post<WorkoutSession>(`/workouts/${id}/complete`, {
+          expectedVersion,
+          ...times,
+        })
+      ).data,
     onSuccess: (session) => {
       qc.setQueryData(workoutKeys.active, null);
       qc.setQueryData(workoutKeys.detail(session.sessionId), session);
