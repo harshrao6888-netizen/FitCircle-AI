@@ -47,7 +47,9 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                # Only jobs that run in the protected GitHub Environment of this repository.
+              # Only jobs that run in the protected GitHub Environment of this repository. GitHub
+              # owner and repository names are case-insensitive, so the parameter's case doesn't matter.
+              StringEqualsIgnoreCase:
                 token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:environment:${Environment}
       Policies:
         - PolicyName: deploy-via-ssm
