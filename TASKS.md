@@ -114,14 +114,15 @@ Verified 2026-12-21: 181 unit + 77 integration tests pass; format, lint, typeche
 
 ## Phase 8 — Testing and deployment ⏳
 
-Decisions: production in `ap-south-1`, EC2 **t4g.micro**, API at `api.<your domain>` (hostname given at approval), E2E with a dedicated test account on the dev pool.
+Decisions: production in `ap-south-1`, EC2 **t4g.micro**, the web app and API on one hostname, `fitcircle.harsh-yadav.in`, on the same EC2 instance, E2E with a dedicated test account on the dev pool.
 
 - ✅ Security suite (`security.int.test.ts`): cross-user 404 sweep over every owned resource, `userId` injection, stolen cursors, no internals in errors; each check in SECURITY.md §4 mapped to its test
 - ✅ Playwright E2E on an isolated stack (API :4100, web :5174, `fitcircle-e2e` tables, mock AI): mobile journey (onboarding → routine → workout with autosave reload → summary → history/PRs → weight → coach → dashboard) and desktop returning-user check; nightly/manual workflow `e2e.yml`
 - ✅ CloudFormation (cfn-lint clean): `dynamodb.yml` (10 tables, PITR, Retain, kept in step with the code by a unit test), `backend.yml` (EC2 + Elastic IP, IMDSv2, least-privilege role checked by `iam.test.ts`, log group, alarms), `github-deploy.yml` (OIDC role, SSM only), `budget.yml` ($25/month alerts)
 - ✅ Server: Docker Compose (read-only API container, Nginx, certbot), Nginx TLS/HSTS/rate limit/SSE config (`nginx -t` passes), deploy script with health check and rollback, TLS bootstrap/renew, production seed guarded by `--confirm-production`
-- ✅ CI/CD: gitleaks secret scan; `deploy-api.yml` (arm64 image to GHCR, deploy by digest over SSM, public health check); `amplify.yml` and `customHttp.yml` (CSP checked in Chromium with no violations)
-- ✅ Docs: DEPLOYMENT.md runbook, SECURITY.md, ARCHITECTURE.md decisions 22–26, README E2E and deployment sections
+- ✅ CI/CD: gitleaks secret scan; `deploy.yml` (API and web arm64 images to GHCR, deployed together by digest over SSM, HTTPS check of the site and the API, joint rollback)
+- ✅ Web app served from the EC2 instance instead of Amplify (decision 27): `apps/web/Dockerfile`, Nginx serves the app with CSP and security headers, SPA fallback and caching rules (checked against the built image)
+- ✅ Docs: DEPLOYMENT.md runbook, SECURITY.md, ARCHITECTURE.md decisions 22–27, README E2E and deployment sections
 - ⏳ Run the E2E journey — needs the dev-pool test account in `apps/web/.env.e2e`
 - ⏳ Cost approval → provisioning → deploy → monitoring (needs your approval and the API hostname)
 - ⏳ Manual check on a real iPhone and Android phone

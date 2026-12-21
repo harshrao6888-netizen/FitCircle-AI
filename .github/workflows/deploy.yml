@@ -1,0 +1,135 @@
+name: Deploy
+
+# After CI passes on main (or by hand): build the API and web images (arm64), push them to GHCR
+# pinned by digest, then run infrastructure/server/deploy.sh on the instance through SSM
+# (docs/DEPLOYMENT.md §5). The job runs in the "prod" GitHub Environment: add required
+# reviewers there for a manual gate.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write # OIDC to AWS; no stored AWS keys
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Off until the server exists: set the repository variable DEPLOY_ENABLED=true (docs/DEPLOYMENT.md §6).
+    # (A job-level `if` can't see the prod Environment's variables, so this one is repository-level.)
+    if: vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment: prod
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      INSTANCE_ID: ${{ vars.INSTANCE_ID }}
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Check configuration
+        run: |
+          missing=""
+          for v in AWS_REGION INSTANCE_ID APP_DOMAIN AWS_DEPLOY_ROLE_ARN COGNITO_USER_POOL_ID COGNITO_CLIENT_ID; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then echo "::error::Missing prod Environment variables:$missing"; exit 1; fi
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          COGNITO_USER_POOL_ID: ${{ vars.COGNITO_USER_POOL_ID }}
+          COGNITO_CLIENT_ID: ${{ vars.COGNITO_CLIENT_ID }}
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Image names (GHCR names are lowercase)
+        id: image
+        run: |
+          echo "api=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fitcircle-api" >> "$GITHUB_OUTPUT"
+          echo "web=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fitcircle-web" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the API (linux/arm64 for t4g)
+        id: api
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ steps.image.outputs.api }}:${{ env.SHA }}
+            ${{ steps.image.outputs.api }}:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      # The web build runs natively (only the final nginx stage is arm64). The VITE_* values are
+      # public: the app's own origin and the prod Cognito pool.
+      - name: Build and push the web app (linux/arm64 for t4g)
+        id: web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/arm64
+          push: true
+          build-args: |
+            VITE_API_BASE_URL=https://${{ vars.APP_DOMAIN }}/api/v1
+            VITE_AWS_REGION=${{ vars.AWS_REGION }}
+            VITE_COGNITO_USER_POOL_ID=${{ vars.COGNITO_USER_POOL_ID }}
+            VITE_COGNITO_CLIENT_ID=${{ vars.COGNITO_CLIENT_ID }}
+          tags: |
+            ${{ steps.image.outputs.web }}:${{ env.SHA }}
+            ${{ steps.image.outputs.web }}:latest
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Deploy on the instance (SSM Run Command)
+        env:
+          API_IMAGE: ${{ steps.image.outputs.api }}@${{ steps.api.outputs.digest }}
+          WEB_IMAGE: ${{ steps.image.outputs.web }}@${{ steps.web.outputs.digest }}
+        run: |
+          set -euo pipefail
+          # Ship the server files with the command (no SSH, no copy step).
+          payload="$(tar -C infrastructure/server -czf - . | base64 -w0)"
+          jq -n --arg p "$payload" --arg api "$API_IMAGE" --arg web "$WEB_IMAGE" '{commands: [
+            "set -euo pipefail",
+            "mkdir -p /opt/fitcircle",
+            ("echo " + $p + " | base64 -d | tar -xzf - -C /opt/fitcircle"),
+            "chmod +x /opt/fitcircle/*.sh",
+            ("/opt/fitcircle/deploy.sh " + $api + " " + $web)
+          ]}' > params.json
+          id="$(aws ssm send-command --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript --timeout-seconds 600 \
+            --comment "deploy ${SHA::7}" --parameters file://params.json \
+            --query Command.CommandId --output text)"
+          aws ssm wait command-executed --command-id "$id" --instance-id "$INSTANCE_ID" || true
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+            --query '[Status, StandardOutputContent, StandardErrorContent]' --output text
+          status="$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+            --query Status --output text)"
+          test "$status" = Success
+
+      - name: Public check (site and API)
+        run: |
+          curl -fsS --retry 5 --retry-delay 5 -o /dev/null "https://${APP_DOMAIN}/"
+          curl -fsS --retry 5 --retry-delay 5 "https://${APP_DOMAIN}/api/v1/health"

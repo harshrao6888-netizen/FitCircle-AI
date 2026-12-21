@@ -2,13 +2,13 @@
 
 Status: **Templates, server files and workflows are written and checked (Phase 8). Nothing has been provisioned.** No paid AWS resources, billing changes or production deployments happen without explicit approval.
 
-Decisions: region **ap-south-1**, instance **t4g.micro** (D9), API host **`api.<your domain>`** (D8, the exact hostname is given at the approval step), E2E with a **dedicated test account** (D11).
+Decisions: region **ap-south-1**, instance **t4g.micro** (D9), **one hostname for the app and the API: `fitcircle.harsh-yadav.in`** (D8), the **web app served by Nginx on the same EC2 instance** (ARCHITECTURE §7, decision 27), E2E with a **dedicated test account** (D11).
 
 ## 1. Environments
 
 |          | Development                                                 | Production                                |
 | -------- | ----------------------------------------------------------- | ----------------------------------------- |
-| Frontend | Vite dev server `localhost:5173`                            | Amplify Hosting (main branch)             |
+| Frontend | Vite dev server `localhost:5173`                            | Nginx container on EC2 (same domain)      |
 | Backend  | `pnpm dev` on `localhost:4000`                              | Docker on EC2 behind Nginx (HTTPS)        |
 | Database | DynamoDB Local (docker-compose) with prefix `fitcircle-dev` | AWS DynamoDB with prefix `fitcircle-prod` |
 | Auth     | **Dev Cognito user pool** (real AWS; free at this scale)    | Prod Cognito user pool                    |
@@ -18,36 +18,36 @@ Decisions: region **ap-south-1**, instance **t4g.micro** (D9), API host **`api.<
 ## 2. Production architecture
 
 ```
-GitHub ──(push main)──► Amplify Hosting ──► https://<app>.amplifyapp.com (or custom domain)
-   │
-   └──(GitHub Actions)── build+test ─► build image ─► GHCR ─► (OIDC) SSM Run Command ─► EC2
-                                                                 │
-EC2 t4g.micro + 1 GB swap (Amazon Linux 2023, arm64), Elastic IP, SG: 80/443 only
- ├─ nginx (TLS via Let's Encrypt/certbot, HSTS, SSE: proxy_buffering off, limit_req)
- └─ api container (restart: unless-stopped, awslogs → CloudWatch, IAM instance role)
+GitHub ──(push main)── CI ──► Deploy workflow: build API + web images (arm64) ─► GHCR
+                                   └─(OIDC) SSM Run Command ─► EC2 deploy.sh (pinned digests)
+
+https://<app domain>  ──►  EC2 t4g.micro + 1 GB swap (Amazon Linux 2023 arm64), Elastic IP, SG 80/443
+                            ├─ nginx container = web image (built app + stock nginx)
+                            │    /          → the PWA (SPA fallback, CSP and security headers)
+                            │    /api/      → api:4000 (limit_req; SSE unbuffered for /api/v1/ai/)
+                            │    TLS: Let's Encrypt (certbot), HSTS
+                            └─ api container (read-only, awslogs → CloudWatch, IAM instance role)
 DynamoDB (10 tables, on-demand, PITR, deletion protection) · Cognito (prod pool)
 SSM Parameter Store (/fitcircle/prod/*) · CloudWatch Logs + alarms · AWS Budgets
 ```
 
 ## 3. Components
 
-### 3.1 Frontend (Amplify Hosting)
+### 3.1 Frontend (Nginx on the EC2 instance)
 
-- Connect the GitHub repo and set the app root to `apps/web` (monorepo setting).
-- Build: `corepack enable && pnpm install --frozen-lockfile && pnpm --filter web build`. Artifacts go to `apps/web/dist`.
-- Environment variables: `VITE_API_BASE_URL`, `VITE_AWS_REGION`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`.
-- SPA rewrite: `</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff2?|ttf|map|json|webmanifest)$)([^.]+$)/>` → `/index.html` (200).
-- Custom headers: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, and `Cache-Control: no-cache` for `sw.js` and `index.html`.
-- HTTPS is automatic.
+- `apps/web/Dockerfile` builds the app (`pnpm --filter @fitcircle/web build`) and copies `dist/` into `nginx:1.29-alpine`. The build stage runs on the CI runner's own platform; only the final stage is arm64. `apps/web/Dockerfile.dockerignore` keeps local `.env` files out of the build.
+- **Build arguments** (public values, baked into the bundle): `VITE_API_BASE_URL=https://<app domain>/api/v1`, `VITE_AWS_REGION`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`. The deploy workflow passes them from the `prod` GitHub Environment.
+- **Same origin:** the app and the API share one hostname, so there are no cross-origin requests from the browser; `deploy.sh` sets the API's `FRONTEND_URL` to `https://<app domain>`.
+- **Headers and caching** (`infrastructure/server/nginx/`): CSP (`connect-src 'self'` plus Cognito in the region), HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options` on every page and file; `no-cache` for `index.html`, `sw.js` and the manifest; one year `immutable` for `/assets/`; client-side routes fall back to `index.html`.
 
 ### 3.2 Backend (EC2)
 
-- **Instance:** `t4g.small` (2 vCPU burstable, 2 GB) recommended. `t4g.micro` (1 GB plus swap) is a cheaper option _(Decision D9)_.
+- **Instance:** `t4g.micro` (1 GB plus 1 GB swap) _(Decision D9)_; `t4g.small` (2 GB) is a template option.
 - Amazon Linux 2023 arm64, 20 GB gp3, Docker, compose plugin, SSM agent. IMDSv2 required.
-- `infrastructure/server/docker-compose.prod.yml`: `api` (image from GHCR, pinned by digest, read-only filesystem, no new privileges, 512 MB limit) plus `nginx` (`infrastructure/server/nginx/default.conf.template`). Restart policy `unless-stopped`. Container health check on `/api/v1/health`. Both log to CloudWatch through the `awslogs` driver.
+- `infrastructure/server/docker-compose.prod.yml`: `api` (image from GHCR, pinned by digest, read-only filesystem, no new privileges, 512 MB limit) plus `nginx` (the web image, pinned by digest, configured from `infrastructure/server/nginx/*.template`). Restart policy `unless-stopped`. Container health check on `/api/v1/health`. Both log to CloudWatch through the `awslogs` driver.
 - **TLS:** needs a DNS name pointing at the Elastic IP _(Decision D8)_. `bootstrap-tls.sh` issues the first certificate (certbot standalone); `renew-tls.sh` renews through Nginx's ACME webroot from cron twice a day.
-- **Nginx:** reverse proxy to `api:4000`. For `/api/v1/ai/`: `proxy_buffering off; proxy_read_timeout 120s;`. Body limit 1 MB. Gzip for JSON.
-- **Deploy:** `.github/workflows/deploy-api.yml` builds the arm64 image, pushes it to GHCR, assumes the deploy role through OIDC (`infrastructure/github-deploy.yml`) and sends an SSM Run Command carrying `infrastructure/server/`. `deploy.sh` writes `api.env` from SSM (`/fitcircle/prod/api/*`), pulls the image by digest, restarts, waits for the health check and rolls back to the previous digest on failure.
+- **Nginx:** serves the app and proxies `/api/` to `api:4000`. For `/api/v1/ai/`: `proxy_buffering off; proxy_read_timeout 120s;`. Body limit 1 MB. Gzip for JSON, JS, CSS and SVG.
+- **Deploy:** `.github/workflows/deploy.yml` builds both arm64 images, pushes them to GHCR, assumes the deploy role through OIDC (`infrastructure/github-deploy.yml`) and sends an SSM Run Command carrying `infrastructure/server/`. `deploy.sh` writes `api.env` from SSM (`/fitcircle/prod/api/*`), pulls both images by digest, restarts, waits until the API is healthy and both `/` and `/api/v1/health` answer over HTTPS through Nginx, and rolls both back to the previous pair (`/opt/fitcircle/current.env`) on failure.
 - **Recovery:** a CloudWatch alarm on `StatusCheckFailed_System` triggers the EC2 recover action.
 
 ### 3.3 Database
@@ -91,12 +91,11 @@ With the AWS CLI instead: `aws cloudformation deploy --template-file infrastruct
 | EBS gp3 20 GB                                             | ~1.6–2                                                                                              |
 | DynamoDB on-demand (reads, writes, storage < 1 GB) + PITR | < 1                                                                                                 |
 | Cognito (well within the free MAU tier)                   | 0                                                                                                   |
-| Amplify Hosting (builds plus serving a small SPA)         | < 1–2                                                                                               |
 | CloudWatch Logs and alarms                                | < 1                                                                                                 |
 | SSM Parameter Store standard, SNS email                   | 0                                                                                                   |
 | Data transfer out (well under the free allowance)         | ~0                                                                                                  |
 | GHCR (private images, within free package storage)        | 0                                                                                                   |
-| **AWS total**                                             | **≈ 10–14 with t4g.micro** (≈ 15–20 with t4g.small)                                                 |
+| **AWS total**                                             | **≈ 9–13 with t4g.micro** (≈ 14–19 with t4g.small); the web app adds nothing                        |
 | Domain (optional, if you don't have one)                  | ~1 (≈ 10–15/year)                                                                                   |
 | **OpenAI API (separate bill)**                            | Typically a few USD with a small model. Worst case ~10–20 with a small model. See AI_INTEGRATION §9 |
 
@@ -104,42 +103,43 @@ With the AWS CLI instead: `aws cloudformation deploy --template-file infrastruct
 
 ## 5. CI/CD (GitHub Actions)
 
-| Workflow         | Trigger                                                                 | Steps                                                                                                                                        |
-| ---------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`         | PR and push                                                             | install → lint → typecheck → unit tests → integration tests (DynamoDB Local service container) → build web and api → `pnpm audit` → gitleaks |
-| `e2e.yml`        | Manual or nightly                                                       | Playwright against a local stack, using the dev Cognito pool and a dedicated test account _(Decision D11)_                                   |
-| `deploy-api.yml` | Push to `main` (after CI), manual approval through a GitHub Environment | build arm64 image → push to GHCR → OIDC → SSM deploy → health check                                                                          |
-| Amplify          | Push to `main`                                                          | Amplify's built-in build and deploy                                                                                                          |
+| Workflow     | Trigger                                                                                   | Steps                                                                                                                                        |
+| ------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`     | PR and push                                                                               | install → lint → typecheck → unit tests → integration tests (DynamoDB Local service container) → build web and api → `pnpm audit` → gitleaks |
+| `e2e.yml`    | Manual or nightly, once the dev Cognito variables are set                                 | Playwright against a local stack, using the dev Cognito pool and a dedicated test account _(Decision D11)_                                   |
+| `deploy.yml` | After CI passes on `main`, or manual; only with `DEPLOY_ENABLED=true`; approval in `prod` | build API and web arm64 images → push to GHCR → OIDC → SSM deploy → HTTPS check of `/` and `/api/v1/health`                                  |
 
 ## 6. Provisioning runbook (Phase 8, after approval)
 
-Files: `infrastructure/{budget,cognito,dynamodb,backend,github-deploy}.yml`, `infrastructure/server/*`, `.github/workflows/deploy-api.yml`, `amplify.yml`, `apps/web/customHttp.yml`. All templates pass `cfn-lint`. Console steps work without the AWS CLI (CloudFormation → Create stack → Upload a template file); CLI equivalents are shown.
+Files: `infrastructure/{budget,cognito,dynamodb,backend,github-deploy}.yml`, `infrastructure/server/*`, `apps/web/Dockerfile`, `.github/workflows/deploy.yml`. All templates pass `cfn-lint`; the workflows pass `actionlint`. Console steps work without the AWS CLI (CloudFormation → Create stack → Upload a template file); CLI equivalents are shown. Use region **ap-south-1** for every AWS step.
 
-1. **Approve** the cost estimate (§4) and give the API hostname (D8).
+1. **Approve** the cost estimate (§4). The app hostname is `fitcircle.harsh-yadav.in` (D8); `<app hostname>` below means this name.
 2. **Budget:** stack `fitcircle-budget` from `budget.yml` (`AlertEmail=<you>`).
 3. **Cognito (prod):** stack `fitcircle-prod-cognito` from `cognito.yml` (`Environment=prod`). Note `UserPoolId` and `UserPoolClientId`.
 4. **Tables:** stack `fitcircle-prod-dynamodb` from `dynamodb.yml` (`Environment=prod`).
-5. **Server:** stack `fitcircle-prod-backend` from `backend.yml` (`ApiDomain=api.<domain>`, optional `AlarmEmail`; needs the IAM capability). Note `InstanceId` and `PublicIp`.
-6. **DNS:** an A record for `api.<domain>` → `PublicIp`.
-7. **Parameters** (Systems Manager → Parameter Store, region ap-south-1):
+5. **Server:** stack `fitcircle-prod-backend` from `backend.yml` (`AppDomain=<app hostname>`, optional `AlarmEmail`; needs the IAM capability). Note `InstanceId` and `PublicIp`. Confirm the SNS email if you gave one.
+6. **DNS:** an A record for the app hostname → `PublicIp` (if the DNS provider proxies traffic, such as Cloudflare, use DNS only).
+7. **GHCR token:** a classic GitHub personal access token with only `read:packages`, so the instance can pull the private images.
+8. **Parameters** (Systems Manager → Parameter Store, Standard tier):
 
    | Name                                       | Type         | Value                                        |
    | ------------------------------------------ | ------------ | -------------------------------------------- |
    | `/fitcircle/prod/api/COGNITO_USER_POOL_ID` | String       | prod pool ID                                 |
    | `/fitcircle/prod/api/COGNITO_CLIENT_ID`    | String       | prod client ID                               |
-   | `/fitcircle/prod/api/FRONTEND_URL`         | String       | Amplify URL (comma-separate a custom domain) |
    | `/fitcircle/prod/api/AI_PROVIDER`          | String       | `openai`                                     |
    | `/fitcircle/prod/api/OPENAI_MODEL`         | String       | e.g. `gpt-5.4-mini`                          |
    | `/fitcircle/prod/api/OPENAI_API_KEY`       | SecureString | OpenAI key (prod project, with a budget set) |
    | `/fitcircle/prod/deploy/GHCR_USER`         | String       | GitHub user that owns the token              |
-   | `/fitcircle/prod/deploy/GHCR_TOKEN`        | SecureString | GitHub token with only `read:packages`       |
+   | `/fitcircle/prod/deploy/GHCR_TOKEN`        | SecureString | the token from step 7                        |
 
-8. **GitHub deploy role:** stack `fitcircle-prod-github` from `github-deploy.yml` (`GitHubRepository=<owner/repo>`, `InstanceId`). In GitHub, create the Environment **`prod`** (add yourself as required reviewer) with variables `AWS_REGION=ap-south-1`, `API_INSTANCE_ID`, `API_DOMAIN`, `AWS_DEPLOY_ROLE_ARN`. Deploys stay off until you also set the **repository** variable `DEPLOY_ENABLED=true` (do this last, once steps 1–8 are done).
-9. **TLS:** Session Manager → the instance → run the deploy workflow once (it ships the server files and stops with "No TLS certificate"), then `sudo /opt/fitcircle/bootstrap-tls.sh <email>`, then run the workflow again. Check `https://api.<domain>/api/v1/health`.
-10. **Seed** (with approval): `sudo /opt/fitcircle/seed.sh` (idempotent; only system exercises).
-11. **Frontend:** Amplify → host the repo, monorepo app root `apps/web` (uses `amplify.yml`), env vars `VITE_API_BASE_URL=https://api.<domain>/api/v1`, `VITE_AWS_REGION=ap-south-1`, `VITE_COGNITO_*` (prod). SPA rewrite as in §3.1. Replace `api.YOUR-DOMAIN` in `apps/web/customHttp.yml` first. Put the Amplify URL into `FRONTEND_URL` and redeploy the API.
-12. **Smoke test:** register a test account on production, run the journey by hand, then delete the account from Profile.
+   `FRONTEND_URL` is not a parameter: `deploy.sh` sets it to `https://<app hostname>`.
 
-CLI equivalent for a stack: `aws cloudformation deploy --region ap-south-1 --template-file infrastructure/backend.yml --stack-name fitcircle-prod-backend --capabilities CAPABILITY_IAM --parameter-overrides ApiDomain=api.example.com`.
+9. **GitHub deploy role:** stack `fitcircle-prod-github` from `github-deploy.yml` (`GitHubRepository=<owner/repo>`, `InstanceId`; `CreateOidcProvider=false` if IAM → Identity providers already lists `token.actions.githubusercontent.com`). Note `DeployRoleArn`.
+10. **GitHub:** create the Environment **`prod`** (add yourself as required reviewer) with variables `AWS_REGION=ap-south-1`, `INSTANCE_ID`, `APP_DOMAIN`, `AWS_DEPLOY_ROLE_ARN`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` (prod pool; public values). Deploys stay off until the **repository** variable `DEPLOY_ENABLED` is `true` (step 11).
+11. **First deploy and TLS:** set the repository variable `DEPLOY_ENABLED=true` and run the **Deploy** workflow. It ships the server files and stops with "No TLS certificate" (expected). Then in Session Manager → the instance run `sudo /opt/fitcircle/bootstrap-tls.sh <email>`, and run the workflow again. Check `https://<app hostname>/` and `https://<app hostname>/api/v1/health`.
+12. **Seed** (with approval): `sudo /opt/fitcircle/seed.sh` (idempotent; only system exercises).
+13. **Smoke test:** on a phone, open `https://<app hostname>`, register a test account, run the journey by hand (onboarding, routine, workout, coach), install the PWA, then delete the account from Profile.
 
-**Rollback:** re-run the deploy workflow on an earlier commit, or on the instance `sudo /opt/fitcircle/deploy.sh <previous image@digest>` (the last good one is in `/opt/fitcircle/current.image`).
+CLI equivalent for a stack: `aws cloudformation deploy --region ap-south-1 --template-file infrastructure/backend.yml --stack-name fitcircle-prod-backend --capabilities CAPABILITY_IAM --parameter-overrides AppDomain=fitcircle.harsh-yadav.in`.
+
+**Rollback:** re-run the Deploy workflow on an earlier commit, or on the instance `sudo /opt/fitcircle/deploy.sh <previous api image@digest> <previous web image@digest>` (the last good pair is in `/opt/fitcircle/current.env`).

@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  FitCircle AI - API server: one EC2 instance (Docker + Nginx), Elastic IP, security group
+  FitCircle AI - app server: one EC2 instance (Docker: web app in Nginx + API), Elastic IP, security group
   (80/443 only, no SSH: use SSM Session Manager), least-privilege instance role, CloudWatch
   log group, metric filter and alarms. Stack: fitcircle-prod-backend (docs/DEPLOYMENT.md).
 
@@ -14,10 +14,10 @@ Parameters:
     AllowedValues: [t4g.micro, t4g.small]
     Default: t4g.micro
     Description: Decision D9 (t4g.micro chosen; the instance also gets 1 GB of swap).
-  ApiDomain:
+  AppDomain:
     Type: String
     AllowedPattern: '^[a-z0-9.-]+\.[a-z]{2,}$'
-    Description: Public API hostname, e.g. api.example.com (decision D8). Point its DNS A record at the Elastic IP.
+    Description: Public hostname of the app, e.g. fitcircle.example.com (decision D8). Serves the web app and /api. Point its DNS A record at the Elastic IP.
   AlarmEmail:
     Type: String
     Default: ''
@@ -168,7 +168,7 @@ Resources:
           cat > /opt/fitcircle/instance.env <<EOF
           ENVIRONMENT=${Environment}
           AWS_REGION=${AWS::Region}
-          API_DOMAIN=${ApiDomain}
+          APP_DOMAIN=${AppDomain}
           LOG_GROUP=${ApiLogGroup}
           EOF
           # Certificate renewal twice a day (no-op until a renewal is due).
@@ -279,12 +279,12 @@ Resources:
 
 Outputs:
   InstanceId:
-    Description: Target for the deploy workflow (GitHub variable API_INSTANCE_ID).
+    Description: Target for the deploy workflow (GitHub variable INSTANCE_ID).
     Value: !Ref ApiInstance
   PublicIp:
-    Description: Point the DNS A record of ApiDomain here.
+    Description: Point the DNS A record of AppDomain here.
     Value: !Ref ApiEip
-  ApiUrl:
-    Value: !Sub https://${ApiDomain}/api/v1
+  AppUrl:
+    Value: !Sub https://${AppDomain}
   LogGroup:
     Value: !Ref ApiLogGroup

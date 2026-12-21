@@ -1,5 +1,6 @@
-# Production stack on the API instance (/opt/fitcircle). Started by deploy.sh, which sets
-# API_IMAGE (pinned by digest) and writes api.env from SSM Parameter Store.
+# Production stack on the instance (/opt/fitcircle). Started by deploy.sh, which sets API_IMAGE
+# and WEB_IMAGE (both pinned by digest) and writes api.env from SSM Parameter Store.
+# nginx runs the web image: the built app plus stock nginx, configured from ./nginx.
 name: fitcircle
 
 services:
@@ -21,14 +22,16 @@ services:
     # Health check comes from the image (GET /api/v1/health).
 
   nginx:
-    image: nginx:1.29-alpine
+    image: ${WEB_IMAGE:?WEB_IMAGE must be set}
     restart: unless-stopped
     depends_on: [api]
     ports: ['80:80', '443:443']
     environment:
-      API_DOMAIN: ${API_DOMAIN}
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN must be set}
+      AWS_REGION: ${AWS_REGION}
+      NGINX_ENVSUBST_FILTER: ^(APP_DOMAIN|AWS_REGION)$$
     volumes:
-      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx:/etc/nginx/templates:ro
       - letsencrypt:/etc/letsencrypt:ro
       - acme:/var/www/certbot:ro
     security_opt: ['no-new-privileges:true']

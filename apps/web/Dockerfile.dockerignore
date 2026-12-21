@@ -1,0 +1,15 @@
+# Used instead of the root .dockerignore when building apps/web/Dockerfile (BuildKit).
+# Local .env files stay out: the production values come only from build arguments.
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+.git
+.github
+apps/api
+apps/web/e2e
+apps/web/playwright-report
+apps/web/test-results
+docs
+infrastructure

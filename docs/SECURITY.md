@@ -39,8 +39,8 @@ Status: **Draft for approval (Phase 0)**
 ### 2.4 Transport and headers
 
 - HTTPS only in production (Let's Encrypt on Nginx, HSTS). HTTP redirects to HTTPS.
-- `helmet` defaults, plus a strict **CSP** on the frontend through Amplify custom headers: `default-src 'self'`, `connect-src` limited to the API origin and Cognito endpoints, no inline scripts.
-- CORS allowlist is `FRONTEND_URL` (plus localhost in development), with the Authorization header allowed and no credentials mode needed.
+- `helmet` defaults on the API, plus a strict **CSP** and security headers on the web app from Nginx (`infrastructure/server/nginx/security-headers.inc.template`): `default-src 'self'`, `connect-src` limited to the app's own origin (the API is under `/api`) and Cognito in the region, no inline scripts, `frame-ancestors 'none'`.
+- CORS allowlist is `FRONTEND_URL` (plus localhost in development), with the Authorization header allowed and no credentials mode needed. In production the app and the API share one origin, and `deploy.sh` sets `FRONTEND_URL` to it.
 
 ### 2.5 Token storage _(Decision D3)_
 
@@ -109,4 +109,4 @@ Every check below is automated; `pnpm test` and `pnpm test:int` run them in CI.
 | Maintenance scripts refuse production, except the seed with `--confirm-production`                                                                    | `apps/api/src/database/scripts/common.test.ts`                             |
 | No secrets in the repository                                                                                                                          | gitleaks job in `.github/workflows/ci.yml`                                 |
 
-Checked by hand in Phase 8: the production web build under the Amplify CSP (`apps/web/customHttp.yml`) loads with no CSP violations, and the Nginx config passes `nginx -t`.
+Checked by hand in Phase 8: the production web build under this CSP loads in Chromium with no CSP violations; the web image with the Nginx config passes `nginx -t` and serves the expected headers and caching on each route (app shell, assets, service worker, client-side routes, missing files).

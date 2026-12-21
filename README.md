@@ -19,7 +19,7 @@ A mobile-first, installable fitness companion. Plan routines, log workouts set b
 
 ## Stack
 
-React + Vite + TypeScript + Tailwind + shadcn/ui (PWA) · Node.js + Express + TypeScript · AWS DynamoDB · AWS Cognito · OpenAI (provider-agnostic) · Docker + Nginx on EC2 · Amplify Hosting · GitHub Actions.
+React + Vite + TypeScript + Tailwind + shadcn/ui (PWA) · Node.js + Express + TypeScript · AWS DynamoDB · AWS Cognito · OpenAI (provider-agnostic) · Docker + Nginx on EC2 · GitHub Actions.
 
 ## Local development
 
@@ -59,4 +59,4 @@ Each run resets the `fitcircle-e2e` tables, so the test user goes through onboar
 
 ## Deployment
 
-Production runs on AWS (`ap-south-1`): Amplify Hosting for the web app, one EC2 instance (Docker + Nginx) for the API, DynamoDB and Cognito. Templates, server files and workflows are in `infrastructure/` and `.github/workflows/`; the step-by-step runbook is [docs/DEPLOYMENT.md §6](docs/DEPLOYMENT.md). Nothing is provisioned without explicit approval.
+Production runs on AWS (`ap-south-1`): one EC2 instance where Nginx (in Docker) serves the web app and proxies `/api` to the API container, plus DynamoDB and Cognito. One hostname serves both. Templates, server files and workflows are in `infrastructure/` and `.github/workflows/`; the step-by-step runbook is [docs/DEPLOYMENT.md §6](docs/DEPLOYMENT.md). Nothing is provisioned without explicit approval.
