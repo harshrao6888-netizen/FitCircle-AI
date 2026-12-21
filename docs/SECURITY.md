@@ -34,7 +34,7 @@ Status: **Draft for approval (Phase 0)**
 
 - Zod `.strict()` schemas on body, params and query. Numeric ranges and string lengths are bounded (see DATABASE §6).
 - JSON body limit of 100 KB.
-- React escapes output. AI markdown is rendered with a sanitizing renderer (`react-markdown` without raw HTML).
+- React escapes output. AI markdown is rendered by a small in-house parser that produces React elements only (no raw HTML, no `dangerouslySetInnerHTML`; links shown as text).
 
 ### 2.4 Transport and headers
 
@@ -68,7 +68,7 @@ Amplify Auth keeps tokens in `localStorage` by default, which is readable by any
 - **Backend secrets:** `OPENAI_API_KEY` in SSM Parameter Store as a SecureString (standard tier, no charge), read by the instance role at container start.
 - The **frontend env** contains only public identifiers (API URL, region, pool ID, client ID).
 - **EC2 instance role (least privilege):**
-  - `dynamodb:GetItem, PutItem, UpdateItem, DeleteItem, Query, BatchWriteItem, TransactWriteItems, ConditionCheckItem` on `arn:…:table/fitcircle-prod-*` and its `/index/*`
+  - `dynamodb:GetItem, PutItem, UpdateItem, DeleteItem, Query, BatchGetItem, BatchWriteItem, ConditionCheckItem, DescribeTable` on `arn:…:table/fitcircle-prod-*` and its `/index/*`. Transactions have no IAM action of their own (each item is checked as Put/Update/Delete/ConditionCheck). A unit test checks the role covers every DynamoDB call in the code
   - `ssm:GetParameter(s)` on `arn:…:parameter/fitcircle/prod/*` and `kms:Decrypt` (AWS-managed SSM key)
   - CloudWatch Logs `CreateLogStream, PutLogEvents` on the app log group
   - `AmazonSSMManagedInstanceCore` (for SSM Session Manager and Run Command; no SSH)
@@ -92,13 +92,21 @@ Amplify Auth keeps tokens in `localStorage` by default, which is readable by any
 
 ## 4. Security test plan
 
-| Test                                                                                                                   | Type                              |
-| ---------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| User B cannot GET, PATCH, DELETE or complete user A's workouts, routines, progress, exercises or records (expects 404) | Integration                       |
-| User B cannot read, post to or delete A's AI conversation                                                              | Integration                       |
-| Missing, malformed, expired, wrong-issuer, wrong-client and ID-token (not access) tokens are rejected with 401         | Integration (locally signed JWKS) |
-| A `userId` injected in a body is rejected; a cursor from another user is rejected                                      | Integration                       |
-| Duplicate `complete` calls create one history set and one set of PRs                                                   | Integration                       |
-| Invalid input gets 400 with no stack trace                                                                             | Integration                       |
-| AI daily limit gives 429 on message 21; burst limit gives 429                                                          | Integration                       |
-| CORS rejects unknown origins                                                                                           | Integration                       |
+Every check below is automated; `pnpm test` and `pnpm test:int` run them in CI.
+
+| Test                                                                                                                                                  | Where                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| User B gets 404 for every read or change of A's exercises, routines, workouts, goals, progress and AI conversations; A's data is unchanged afterwards | `apps/api/src/__tests__/security.int.test.ts`                              |
+| Missing, malformed, expired, wrong-issuer, wrong-client, wrongly signed, tampered and ID (not access) tokens get 401                                  | `apps/api/src/middleware/authenticate.test.ts` (locally signed JWKS)       |
+| A `userId` injected into any create or update body is rejected (400)                                                                                  | `security.int.test.ts`                                                     |
+| A pagination cursor from another user is rejected                                                                                                     | `security.int.test.ts` (AI conversations), `records.int.test.ts` (history) |
+| Duplicate `complete` calls create one history set and one set of PRs                                                                                  | `workouts.int.test.ts`                                                     |
+| Invalid or malformed input gets 400 with no stack trace or internals; 500s hide details                                                               | `security.int.test.ts`, `errorHandler.test.ts`                             |
+| AI daily limit gives 429 on message 21; burst limit gives 429                                                                                         | `ai.int.test.ts`                                                           |
+| CORS rejects unknown origins; API routes aren't revealed to unauthenticated callers                                                                   | `app.test.ts`                                                              |
+| The EC2 role allows every DynamoDB call the code makes, and cannot create, delete or list tables                                                      | `apps/api/src/database/iam.test.ts`                                        |
+| Production table definitions match the code                                                                                                           | `apps/api/src/database/tables.test.ts`                                     |
+| Maintenance scripts refuse production, except the seed with `--confirm-production`                                                                    | `apps/api/src/database/scripts/common.test.ts`                             |
+| No secrets in the repository                                                                                                                          | gitleaks job in `.github/workflows/ci.yml`                                 |
+
+Checked by hand in Phase 8: the production web build under the Amplify CSP (`apps/web/customHttp.yml`) loads with no CSP violations, and the Nginx config passes `nginx -t`.

@@ -1,0 +1,51 @@
+name: E2E
+
+# The Playwright journey against a local stack (DynamoDB Local + mock AI) and the dev Cognito
+# pool, with a dedicated test account (docs/DEPLOYMENT.md §5). Manual or nightly.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 21 * * *' # 03:00 IST
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8000:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Local env files (dev pool IDs are public values)
+        env:
+          POOL: ${{ vars.DEV_COGNITO_USER_POOL_ID }}
+          CLIENT: ${{ vars.DEV_COGNITO_CLIENT_ID }}
+          REGION: ${{ vars.DEV_COGNITO_REGION }}
+        run: |
+          printf 'AWS_REGION=%s\nDYNAMODB_ENDPOINT=http://localhost:8000\nDYNAMODB_TABLE_PREFIX=fitcircle-dev\nCOGNITO_USER_POOL_ID=%s\nCOGNITO_CLIENT_ID=%s\nFRONTEND_URL=http://localhost:5173\n' \
+            "$REGION" "$POOL" "$CLIENT" > apps/api/.env
+          printf 'VITE_API_BASE_URL=http://localhost:4000/api/v1\nVITE_AWS_REGION=%s\nVITE_COGNITO_USER_POOL_ID=%s\nVITE_COGNITO_CLIENT_ID=%s\n' \
+            "$REGION" "$POOL" "$CLIENT" > apps/web/.env
+      - run: pnpm --filter @fitcircle/web exec playwright install --with-deps chromium
+      - name: Playwright
+        env:
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: pnpm --filter @fitcircle/web e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7

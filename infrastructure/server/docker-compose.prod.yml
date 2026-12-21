@@ -1,0 +1,52 @@
+# Production stack on the API instance (/opt/fitcircle). Started by deploy.sh, which sets
+# API_IMAGE (pinned by digest) and writes api.env from SSM Parameter Store.
+name: fitcircle
+
+services:
+  api:
+    image: ${API_IMAGE:?API_IMAGE must be set}
+    restart: unless-stopped
+    env_file: [api.env]
+    expose: ['4000']
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: ${LOG_GROUP}
+        awslogs-stream: api
+    # Health check comes from the image (GET /api/v1/health).
+
+  nginx:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ['80:80', '443:443']
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - acme:/var/www/certbot:ro
+    security_opt: ['no-new-privileges:true']
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION}
+        awslogs-group: ${LOG_GROUP}
+        awslogs-stream: nginx
+
+  # One-off: docker compose run --rm certbot … (see bootstrap-tls.sh and renew-tls.sh).
+  certbot:
+    image: certbot/certbot:latest
+    profiles: [tools]
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - acme:/var/www/certbot
+
+volumes:
+  letsencrypt:
+  acme:

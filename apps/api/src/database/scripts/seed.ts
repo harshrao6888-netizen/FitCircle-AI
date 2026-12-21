@@ -6,7 +6,7 @@ import seedData from '../seed/exercises.json' with { type: 'json' };
 import { scriptConfig } from './common';
 
 /** Upserts predefined exercises (ownerId = SYSTEM) from seed/exercises.json. Idempotent. */
-const config = scriptConfig();
+const config = scriptConfig(process.argv.slice(2), process.env, { productionSafe: true });
 const db = createDatabase(config.aws);
 
 const exercises = z.array(seedExerciseSchema).parse(seedData);

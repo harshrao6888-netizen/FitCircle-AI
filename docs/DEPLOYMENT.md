@@ -1,6 +1,8 @@
 # FitCircle AI — Deployment and Infrastructure
 
-Status: **Draft for approval (Phase 0). Nothing has been provisioned.** No paid AWS resources, billing changes or production deployments will happen without explicit approval.
+Status: **Templates, server files and workflows are written and checked (Phase 8). Nothing has been provisioned.** No paid AWS resources, billing changes or production deployments happen without explicit approval.
+
+Decisions: region **ap-south-1**, instance **t4g.micro** (D9), API host **`api.<your domain>`** (D8, the exact hostname is given at the approval step), E2E with a **dedicated test account** (D11).
 
 ## 1. Environments
 
@@ -20,7 +22,7 @@ GitHub ──(push main)──► Amplify Hosting ──► https://<app>.amplif
    │
    └──(GitHub Actions)── build+test ─► build image ─► GHCR ─► (OIDC) SSM Run Command ─► EC2
                                                                  │
-EC2 t4g.small (Amazon Linux 2023, arm64), Elastic IP, SG: 80/443 only
+EC2 t4g.micro + 1 GB swap (Amazon Linux 2023, arm64), Elastic IP, SG: 80/443 only
  ├─ nginx (TLS via Let's Encrypt/certbot, HSTS, SSE: proxy_buffering off, limit_req)
  └─ api container (restart: unless-stopped, awslogs → CloudWatch, IAM instance role)
 DynamoDB (10 tables, on-demand, PITR, deletion protection) · Cognito (prod pool)
@@ -42,15 +44,15 @@ SSM Parameter Store (/fitcircle/prod/*) · CloudWatch Logs + alarms · AWS Budge
 
 - **Instance:** `t4g.small` (2 vCPU burstable, 2 GB) recommended. `t4g.micro` (1 GB plus swap) is a cheaper option _(Decision D9)_.
 - Amazon Linux 2023 arm64, 20 GB gp3, Docker, compose plugin, SSM agent. IMDSv2 required.
-- `infrastructure/docker-compose.prod.yml`: `api` (image from GHCR, pinned by digest) plus `nginx`. Restart policy `unless-stopped`. Container health check on `/api/v1/health`.
-- **TLS:** needs a DNS name pointing at the Elastic IP _(Decision D8)_. certbot handles issuance and auto-renewal.
+- `infrastructure/server/docker-compose.prod.yml`: `api` (image from GHCR, pinned by digest, read-only filesystem, no new privileges, 512 MB limit) plus `nginx` (`infrastructure/server/nginx/default.conf.template`). Restart policy `unless-stopped`. Container health check on `/api/v1/health`. Both log to CloudWatch through the `awslogs` driver.
+- **TLS:** needs a DNS name pointing at the Elastic IP _(Decision D8)_. `bootstrap-tls.sh` issues the first certificate (certbot standalone); `renew-tls.sh` renews through Nginx's ACME webroot from cron twice a day.
 - **Nginx:** reverse proxy to `api:4000`. For `/api/v1/ai/`: `proxy_buffering off; proxy_read_timeout 120s;`. Body limit 1 MB. Gzip for JSON.
-- **Deploy:** a GitHub Actions job assumes an AWS role through OIDC and sends an SSM Run Command. The instance pulls the new image digest, reads secrets from SSM, restarts with `docker compose up -d`, then checks health. It rolls back to the previous digest on failure.
+- **Deploy:** `.github/workflows/deploy-api.yml` builds the arm64 image, pushes it to GHCR, assumes the deploy role through OIDC (`infrastructure/github-deploy.yml`) and sends an SSM Run Command carrying `infrastructure/server/`. `deploy.sh` writes `api.env` from SSM (`/fitcircle/prod/api/*`), pulls the image by digest, restarts, waits for the health check and rolls back to the previous digest on failure.
 - **Recovery:** a CloudWatch alarm on `StatusCheckFailed_System` triggers the EC2 recover action.
 
 ### 3.3 Database
 
-The CloudFormation template `infrastructure/dynamodb.yml` creates the 10 tables and GSI1 (on-demand, PITR on, deletion protection on, AWS-owned encryption key).
+The CloudFormation template `infrastructure/dynamodb.yml` creates the 10 tables and GSI1 (on-demand, PITR on, deletion protection on, AWS-owned encryption key, retained if the stack is deleted). A unit test keeps its keys in step with `apps/api/src/database/tables.ts`.
 
 ### 3.4 Cognito
 
@@ -84,7 +86,7 @@ With the AWS CLI instead: `aws cloudformation deploy --template-file infrastruct
 
 | Item                                                      | Estimate (USD/month)                                                                                |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| EC2 t4g.small on-demand (730 h)                           | ~8–13 (t4g.micro ~4–7)                                                                              |
+| EC2 t4g.micro on-demand (730 h) — chosen                  | ~4–7 (t4g.small ~8–13)                                                                              |
 | Public IPv4 / Elastic IP (charged hourly)                 | ~3.6                                                                                                |
 | EBS gp3 20 GB                                             | ~1.6–2                                                                                              |
 | DynamoDB on-demand (reads, writes, storage < 1 GB) + PITR | < 1                                                                                                 |
@@ -94,7 +96,7 @@ With the AWS CLI instead: `aws cloudformation deploy --template-file infrastruct
 | SSM Parameter Store standard, SNS email                   | 0                                                                                                   |
 | Data transfer out (well under the free allowance)         | ~0                                                                                                  |
 | GHCR (private images, within free package storage)        | 0                                                                                                   |
-| **AWS total**                                             | **≈ 15–20** (≈ 10–14 with t4g.micro)                                                                |
+| **AWS total**                                             | **≈ 10–14 with t4g.micro** (≈ 15–20 with t4g.small)                                                 |
 | Domain (optional, if you don't have one)                  | ~1 (≈ 10–15/year)                                                                                   |
 | **OpenAI API (separate bill)**                            | Typically a few USD with a small model. Worst case ~10–20 with a small model. See AI_INTEGRATION §9 |
 
@@ -105,19 +107,39 @@ With the AWS CLI instead: `aws cloudformation deploy --template-file infrastruct
 | Workflow         | Trigger                                                                 | Steps                                                                                                                                        |
 | ---------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ci.yml`         | PR and push                                                             | install → lint → typecheck → unit tests → integration tests (DynamoDB Local service container) → build web and api → `pnpm audit` → gitleaks |
-| `e2e.yml`        | Manual or nightly                                                       | Playwright against a local stack, using the dev Cognito pool _(Decision D11)_                                                                |
+| `e2e.yml`        | Manual or nightly                                                       | Playwright against a local stack, using the dev Cognito pool and a dedicated test account _(Decision D11)_                                   |
 | `deploy-api.yml` | Push to `main` (after CI), manual approval through a GitHub Environment | build arm64 image → push to GHCR → OIDC → SSM deploy → health check                                                                          |
 | Amplify          | Push to `main`                                                          | Amplify's built-in build and deploy                                                                                                          |
 
 ## 6. Provisioning runbook (Phase 8, after approval)
 
-1. Approve the cost estimate and decisions D8–D10.
-2. Create the AWS Budget and alerts.
-3. Deploy `cognito.yml` (prod) and `dynamodb.yml` (prod).
-4. Create the IAM roles: EC2 instance role and GitHub OIDC deploy role.
-5. Put `OPENAI_API_KEY` in SSM `/fitcircle/prod/OPENAI_API_KEY` (SecureString).
-6. Launch EC2, attach the Elastic IP and role, create the security group (80/443), install Docker and the compose plugin.
-7. Point DNS at the Elastic IP, then install Nginx config and certbot.
-8. Run the deploy workflow, verify `/health`, then seed system exercises (`pnpm db:seed --env prod`, with approval).
-9. Connect Amplify, set env vars, rewrites and headers, then set `FRONTEND_URL` on the API.
-10. Smoke-test the E2E journey on production with a test account, then delete the test account.
+Files: `infrastructure/{budget,cognito,dynamodb,backend,github-deploy}.yml`, `infrastructure/server/*`, `.github/workflows/deploy-api.yml`, `amplify.yml`, `apps/web/customHttp.yml`. All templates pass `cfn-lint`. Console steps work without the AWS CLI (CloudFormation → Create stack → Upload a template file); CLI equivalents are shown.
+
+1. **Approve** the cost estimate (§4) and give the API hostname (D8).
+2. **Budget:** stack `fitcircle-budget` from `budget.yml` (`AlertEmail=<you>`).
+3. **Cognito (prod):** stack `fitcircle-prod-cognito` from `cognito.yml` (`Environment=prod`). Note `UserPoolId` and `UserPoolClientId`.
+4. **Tables:** stack `fitcircle-prod-dynamodb` from `dynamodb.yml` (`Environment=prod`).
+5. **Server:** stack `fitcircle-prod-backend` from `backend.yml` (`ApiDomain=api.<domain>`, optional `AlarmEmail`; needs the IAM capability). Note `InstanceId` and `PublicIp`.
+6. **DNS:** an A record for `api.<domain>` → `PublicIp`.
+7. **Parameters** (Systems Manager → Parameter Store, region ap-south-1):
+
+   | Name                                       | Type         | Value                                        |
+   | ------------------------------------------ | ------------ | -------------------------------------------- |
+   | `/fitcircle/prod/api/COGNITO_USER_POOL_ID` | String       | prod pool ID                                 |
+   | `/fitcircle/prod/api/COGNITO_CLIENT_ID`    | String       | prod client ID                               |
+   | `/fitcircle/prod/api/FRONTEND_URL`         | String       | Amplify URL (comma-separate a custom domain) |
+   | `/fitcircle/prod/api/AI_PROVIDER`          | String       | `openai`                                     |
+   | `/fitcircle/prod/api/OPENAI_MODEL`         | String       | e.g. `gpt-5.4-mini`                          |
+   | `/fitcircle/prod/api/OPENAI_API_KEY`       | SecureString | OpenAI key (prod project, with a budget set) |
+   | `/fitcircle/prod/deploy/GHCR_USER`         | String       | GitHub user that owns the token              |
+   | `/fitcircle/prod/deploy/GHCR_TOKEN`        | SecureString | GitHub token with only `read:packages`       |
+
+8. **GitHub deploy role:** stack `fitcircle-prod-github` from `github-deploy.yml` (`GitHubRepository=<owner/repo>`, `InstanceId`). In GitHub, create the Environment **`prod`** (add yourself as required reviewer) with variables `AWS_REGION=ap-south-1`, `API_INSTANCE_ID`, `API_DOMAIN`, `AWS_DEPLOY_ROLE_ARN`.
+9. **TLS:** Session Manager → the instance → run the deploy workflow once (it ships the server files and stops with "No TLS certificate"), then `sudo /opt/fitcircle/bootstrap-tls.sh <email>`, then run the workflow again. Check `https://api.<domain>/api/v1/health`.
+10. **Seed** (with approval): `sudo /opt/fitcircle/seed.sh` (idempotent; only system exercises).
+11. **Frontend:** Amplify → host the repo, monorepo app root `apps/web` (uses `amplify.yml`), env vars `VITE_API_BASE_URL=https://api.<domain>/api/v1`, `VITE_AWS_REGION=ap-south-1`, `VITE_COGNITO_*` (prod). SPA rewrite as in §3.1. Replace `api.YOUR-DOMAIN` in `apps/web/customHttp.yml` first. Put the Amplify URL into `FRONTEND_URL` and redeploy the API.
+12. **Smoke test:** register a test account on production, run the journey by hand, then delete the account from Profile.
+
+CLI equivalent for a stack: `aws cloudformation deploy --region ap-south-1 --template-file infrastructure/backend.yml --stack-name fitcircle-prod-backend --capabilities CAPABILITY_IAM --parameter-overrides ApiDomain=api.example.com`.
+
+**Rollback:** re-run the deploy workflow on an earlier commit, or on the instance `sudo /opt/fitcircle/deploy.sh <previous image@digest>` (the last good one is in `/opt/fitcircle/current.image`).

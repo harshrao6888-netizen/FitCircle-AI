@@ -1,0 +1,22 @@
+# Amplify Hosting build (docs/DEPLOYMENT.md §3.1). Monorepo: set AMPLIFY_MONOREPO_APP_ROOT=apps/web.
+# Environment variables (Amplify console): VITE_API_BASE_URL, VITE_AWS_REGION,
+# VITE_COGNITO_USER_POOL_ID, VITE_COGNITO_CLIENT_ID (public values only).
+version: 1
+applications:
+  - appRoot: apps/web
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - corepack enable
+            - cd ../.. && pnpm install --frozen-lockfile --filter @fitcircle/web...
+        build:
+          commands:
+            - cd ../.. && pnpm --filter @fitcircle/web build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - ../../node_modules/**/*

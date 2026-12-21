@@ -43,5 +43,20 @@ pnpm dev                                   # web http://localhost:5173 · api ht
 | `pnpm db:reset -- --yes`                                 | Drop and recreate local tables (local only)  |
 | `docker compose --profile tools up -d`                   | Optional DynamoDB admin UI on :8001          |
 | `docker build -f apps/api/Dockerfile -t fitcircle-api .` | Build the API image                          |
+| `pnpm --filter @fitcircle/web e2e`                       | End-to-end journey (Playwright, see below)   |
 
 Put your OpenAI key only in `apps/api/.env` (git-ignored) — never in `apps/web/.env`.
+
+### End-to-end tests
+
+The Playwright journey runs against its own local stack (API on :4100 with `fitcircle-e2e` tables and the mock AI, web on :5174), so your dev data is never touched. It signs in with a dedicated test user on the **dev** Cognito pool:
+
+1. Create the test user once (Cognito console → the dev pool → Create user, with a verified email and a permanent password), or register it in the app.
+2. `cp apps/web/.env.e2e.example apps/web/.env.e2e` and fill in `E2E_EMAIL` / `E2E_PASSWORD` (git-ignored).
+3. `pnpm --filter @fitcircle/web exec playwright install chromium` (once), then `pnpm --filter @fitcircle/web e2e` with DynamoDB Local running.
+
+Each run resets the `fitcircle-e2e` tables, so the test user goes through onboarding every time.
+
+## Deployment
+
+Production runs on AWS (`ap-south-1`): Amplify Hosting for the web app, one EC2 instance (Docker + Nginx) for the API, DynamoDB and Cognito. Templates, server files and workflows are in `infrastructure/` and `.github/workflows/`; the step-by-step runbook is [docs/DEPLOYMENT.md §6](docs/DEPLOYMENT.md). Nothing is provisioned without explicit approval.
