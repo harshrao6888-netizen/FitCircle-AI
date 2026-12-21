@@ -189,7 +189,7 @@ Resources:
   # ---------- Logs and monitoring ----------
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate # kept on delete; removed if the first create fails
     UpdateReplacePolicy: Retain
     Properties:
       LogGroupName: !Sub /fitcircle/${Environment}/api
