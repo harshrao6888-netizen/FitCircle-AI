@@ -22,6 +22,11 @@ interface LogCompletedDialogProps {
   onOpenChange: (open: boolean) => void;
   onSave: (times: LoggedTimes) => void;
   pending?: boolean;
+  /**
+   * Sets that will be saved as done (filled sets, see `markFilledSetsDone`). Routine workouts
+   * start with every planned set filled in, so the user must see this to remove sets not done.
+   */
+  setsToSave: number;
   /** For tests; defaults to the time the dialog opens. */
   now?: Date;
 }
@@ -33,9 +38,7 @@ export function LogCompletedDialog({ open, onOpenChange, ...rest }: LogCompleted
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Log completed workout</DialogTitle>
-          <DialogDescription>
-            When did you train today? Sets with numbers entered count as done.
-          </DialogDescription>
+          <DialogDescription>When did you train today?</DialogDescription>
         </DialogHeader>
         {/* Rendered only while open, so the times reset every time it opens. */}
         <TimesForm onCancel={() => onOpenChange(false)} {...rest} />
@@ -48,6 +51,7 @@ function TimesForm({
   onSave,
   onCancel,
   pending,
+  setsToSave,
   now: fixedNow,
 }: Omit<LogCompletedDialogProps, 'open' | 'onOpenChange'> & { onCancel: () => void }) {
   const [openedAt] = useState(() => fixedNow ?? new Date());
@@ -67,7 +71,7 @@ function TimesForm({
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!error) onSave(result as LoggedTimes);
+        if (!error && setsToSave) onSave(result as LoggedTimes);
       }}
     >
       <div className="grid grid-cols-2 gap-3">
@@ -101,11 +105,16 @@ function TimesForm({
           Duration: {formatDuration(result as LoggedTimes)}
         </p>
       )}
+      <p className={setsToSave ? 'text-sm' : 'text-sm text-destructive'}>
+        {setsToSave
+          ? `${setsToSave} ${setsToSave === 1 ? 'set' : 'sets'} will be saved as done. Remove any you didn't do first.`
+          : 'Enter reps or a time for at least one set first.'}
+      </p>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={!!error || pending}>
+        <Button type="submit" disabled={!!error || !setsToSave || pending}>
           Save
         </Button>
       </DialogFooter>

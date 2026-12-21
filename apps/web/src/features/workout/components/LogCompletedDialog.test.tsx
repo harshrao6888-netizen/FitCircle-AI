@@ -34,7 +34,9 @@ describe('timesFromInputs', () => {
 describe('LogCompletedDialog', () => {
   it('defaults to the last hour and saves those times', () => {
     const onSave = vi.fn();
-    render(<LogCompletedDialog open onOpenChange={() => {}} onSave={onSave} now={now} />);
+    render(
+      <LogCompletedDialog open onOpenChange={() => {}} onSave={onSave} now={now} setsToSave={8} />,
+    );
     expect(screen.getByLabelText('Finished at')).toHaveValue('18:30');
     expect(screen.getByLabelText('Started at')).toHaveValue('17:30');
     expect(screen.getByText('Duration: 1 h 0 min')).toBeInTheDocument();
@@ -47,15 +49,56 @@ describe('LogCompletedDialog', () => {
 
   it('keeps the default start within today', () => {
     const early = new Date(2026, 11, 21, 0, 20);
-    render(<LogCompletedDialog open onOpenChange={() => {}} onSave={() => {}} now={early} />);
+    render(
+      <LogCompletedDialog
+        open
+        onOpenChange={() => {}}
+        onSave={() => {}}
+        now={early}
+        setsToSave={1}
+      />,
+    );
     expect(screen.getByLabelText('Started at')).toHaveValue('00:00');
   });
 
   it('shows the error and blocks Save when the times are invalid', () => {
     const onSave = vi.fn();
-    render(<LogCompletedDialog open onOpenChange={() => {}} onSave={onSave} now={now} />);
+    render(
+      <LogCompletedDialog open onOpenChange={() => {}} onSave={onSave} now={now} setsToSave={8} />,
+    );
     fireEvent.change(screen.getByLabelText('Started at'), { target: { value: '18:30' } });
     expect(screen.getByText('Start must be before finish')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('says how many sets will be saved, so planned sets not done can be removed first', () => {
+    render(
+      <LogCompletedDialog
+        open
+        onOpenChange={() => {}}
+        onSave={() => {}}
+        now={now}
+        setsToSave={8}
+      />,
+    );
+    expect(
+      screen.getByText("8 sets will be saved as done. Remove any you didn't do first."),
+    ).toBeInTheDocument();
+  });
+
+  it('blocks Save when no set has numbers', () => {
+    render(
+      <LogCompletedDialog
+        open
+        onOpenChange={() => {}}
+        onSave={() => {}}
+        now={now}
+        setsToSave={0}
+      />,
+    );
+    expect(
+      screen.getByText('Enter reps or a time for at least one set first.'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

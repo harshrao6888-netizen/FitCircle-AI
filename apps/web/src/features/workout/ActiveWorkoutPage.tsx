@@ -1,4 +1,4 @@
-import type { PreviousPerformance, WorkoutSession } from '@fitcircle/shared';
+import { workoutSummary, type PreviousPerformance, type WorkoutSession } from '@fitcircle/shared';
 import { CheckCheck, Dumbbell, Flag, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -298,6 +298,7 @@ function ActiveWorkoutView({
         open={logCompleted}
         onOpenChange={setLogCompleted}
         pending={complete.isPending}
+        setsToSave={workoutSummary(markFilledSetsDone(session).exercises).completedSets}
         onSave={(times) => void finish(times)}
       />
       <ConfirmDialog

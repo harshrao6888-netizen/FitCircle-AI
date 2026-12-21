@@ -63,7 +63,9 @@ and `localDate`, which both stay "today", so nothing else changes.
 - On save: update the session marking filled sets `completed: true` (client helper in
   `session.ts`), `flush()`, then call complete with both times; same error handling and navigation
   to the summary as Finish.
-- If no set has values, the existing "complete at least one set" error shows (server enforces).
+- The dialog says "N sets will be saved as done. Remove any you didn't do first." Routine workouts
+  start with every planned set pre-filled, so this is how a planned set that wasn't done is caught.
+  With no filled set, Save is disabled ("Enter reps or a time for at least one set first.").
 
 **Docs** — API.md (complete body), openapi.json regenerated, ARCHITECTURE.md §7 note.
 
