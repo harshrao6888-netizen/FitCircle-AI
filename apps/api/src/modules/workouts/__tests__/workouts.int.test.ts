@@ -1,4 +1,4 @@
-import { QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import request from 'supertest';
 import { ulid } from 'ulid';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -341,5 +341,132 @@ describe('workouts API', () => {
     const res = await start('user-new');
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('INVALID_STATE');
+  });
+});
+
+describe('workouts API: logging an already-completed workout', () => {
+  const TZ = 'Asia/Kolkata';
+  const MIN = 60_000;
+  const localDate = (d: Date) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: TZ,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  /** Start of today in Asia/Kolkata (UTC+05:30, no DST). */
+  const localMidnight = () => {
+    const now = new Date();
+    return Date.parse(`${localDate(now)}T00:00:00+05:30`);
+  };
+  /** Two ISO times today, `startAgo`/`endAgo` minutes before now, never before local midnight. */
+  const todayTimes = (startAgo: number, endAgo: number) => {
+    const now = Date.now();
+    const floor = localMidnight() + 1000;
+    const end = Math.max(floor + MIN, now - endAgo * MIN);
+    const start = Math.max(floor, Math.min(end - MIN, now - startAgo * MIN));
+    return { startedAt: new Date(start).toISOString(), completedAt: new Date(end).toISOString() };
+  };
+
+  /** Starts a blank workout for `user` with one done set and returns the session. */
+  async function loggedSession(user: string) {
+    const started = (await start(user)).body.data.session;
+    const saved = await patch(user, started.sessionId, {
+      expectedVersion: started.version,
+      exercises: [
+        {
+          entryId: ulid(),
+          exerciseId: 'sys_pull-up',
+          skipped: false,
+          sets: [{ setId: ulid(), reps: 10, completed: true }],
+        },
+      ],
+    });
+    expect(saved.status).toBe(200);
+    return saved.body.data;
+  }
+
+  beforeAll(async () => {
+    await seedSystemExercises(db, ['sys_pull-up']);
+    for (const u of ['user-t1', 'user-t2', 'user-t3']) expect((await onboard(u)).status).toBe(201);
+  });
+
+  it('completes with given start and finish times', async () => {
+    const session = await loggedSession('user-t1');
+    const times = todayTimes(90, 30);
+    const res = await complete('user-t1', session.sessionId, {
+      expectedVersion: session.version,
+      ...times,
+    });
+    expect(res.status).toBe(200);
+    const done = res.body.data;
+    expect(done.status).toBe('completed');
+    expect(done.startedAt).toBe(times.startedAt);
+    expect(done.completedAt).toBe(times.completedAt);
+    expect(done.durationSec).toBe(
+      (Date.parse(times.completedAt) - Date.parse(times.startedAt)) / 1000,
+    );
+    expect(done.localDate).toBe(localDate(new Date()));
+  });
+
+  it('retry with times on a completed workout returns it unchanged', async () => {
+    const list = await request(app).get(`${api}/workouts`).set(bearer('user-t1'));
+    const first = list.body.data[0];
+    const retry = await complete('user-t1', first.sessionId, todayTimes(20, 10));
+    expect(retry.status).toBe(200);
+    expect(retry.body.data.completedAt).toBe(first.completedAt);
+    expect(retry.body.data.startedAt).toBe(first.startedAt);
+  });
+
+  it('rejects start not before finish', async () => {
+    const session = await loggedSession('user-t2');
+    const { completedAt } = todayTimes(60, 5);
+    const res = await complete('user-t2', session.sessionId, {
+      startedAt: completedAt,
+      completedAt,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects a finish time in the future', async () => {
+    const active = (await request(app).get(`${api}/workouts/active`).set(bearer('user-t2'))).body
+      .data.session;
+    const res = await complete('user-t2', active.sessionId, {
+      startedAt: new Date(Date.now() - 30 * MIN).toISOString(),
+      completedAt: new Date(Date.now() + 10 * MIN).toISOString(),
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects a time on another day', async () => {
+    const active = (await request(app).get(`${api}/workouts/active`).set(bearer('user-t2'))).body
+      .data.session;
+    const { completedAt } = todayTimes(60, 5);
+    const res = await complete('user-t2', active.sessionId, {
+      startedAt: new Date(localMidnight() - 60 * MIN).toISOString(),
+      completedAt,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(
+      (await request(app).get(`${api}/workouts/active`).set(bearer('user-t2'))).body.data,
+    ).not.toBeNull();
+  });
+
+  it('a session left open from an earlier day counts for today', async () => {
+    const session = await loggedSession('user-t3');
+    await db.doc.send(
+      new UpdateCommand({
+        TableName: db.tables.WorkoutSessions,
+        Key: { userId: 'user-t3', sessionId: session.sessionId },
+        UpdateExpression: 'SET localDate = :d',
+        ExpressionAttributeValues: { ':d': '2020-01-01' },
+      }),
+    );
+    const res = await complete('user-t3', session.sessionId, todayTimes(60, 5));
+    expect(res.status).toBe(200);
+    expect(res.body.data.localDate).toBe(localDate(new Date()));
   });
 });

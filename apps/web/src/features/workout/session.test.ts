@@ -5,6 +5,7 @@ import {
   addSet,
   formatClock,
   formatSet,
+  markFilledSetsDone,
   parseDuration,
   pendingSetCount,
   reconcile,
@@ -186,5 +187,38 @@ describe('reconcile (resume after reload)', () => {
   it('falls back to the draft when offline', () => {
     expect(reconcile(draft({}), undefined, 'u1').kind).toBe('draft');
     expect(reconcile(null, undefined, 'u1').kind).toBe('none');
+  });
+});
+
+describe('markFilledSetsDone', () => {
+  it('marks filled sets, leaves empty and skipped ones', () => {
+    const s: WorkoutSession = {
+      ...session,
+      exercises: [
+        {
+          ...session.exercises[0]!,
+          sets: [
+            { setId: 'A', completed: false, reps: 8, weightKg: 60 },
+            { setId: 'B', completed: false, target: { reps: 8 } },
+            { setId: 'B2', completed: false, weightKg: 60 },
+          ],
+        },
+        {
+          ...session.exercises[1]!,
+          sets: [
+            { setId: 'C', completed: false, durationSec: 45 },
+            { setId: 'D', completed: false },
+          ],
+        },
+        {
+          ...session.exercises[0]!,
+          entryId: 'E3',
+          skipped: true,
+          sets: [{ setId: 'F', completed: false, reps: 5 }],
+        },
+      ],
+    };
+    const done = markFilledSetsDone(s).exercises.map((e) => e.sets.map((x) => x.completed));
+    expect(done).toEqual([[true, false, false], [true, false], [false]]);
   });
 });

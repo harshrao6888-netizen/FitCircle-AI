@@ -1,5 +1,5 @@
-import type { PreviousPerformance, WorkoutSession } from '@fitcircle/shared';
-import { Dumbbell, Flag, Trash2 } from 'lucide-react';
+import { workoutSummary, type PreviousPerformance, type WorkoutSession } from '@fitcircle/shared';
+import { CheckCheck, Dumbbell, Flag, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -15,11 +15,13 @@ import { getApi } from '@/services/api';
 import { ApiError } from '@/services/apiClient';
 import { useActiveWorkout, useCompleteWorkout, useDiscardWorkout } from './api';
 import { ElapsedTime } from './components/ElapsedTime';
+import { LogCompletedDialog } from './components/LogCompletedDialog';
+import type { LoggedTimes } from './loggedTimes';
 import { RestTimer, type RestState } from './components/RestTimer';
 import { SyncBadge } from './components/SyncBadge';
 import { WorkoutLog } from './components/WorkoutLog';
 import { useDraftStore } from './draftStore';
-import { pendingSetCount, reconcile, type Reconciled } from './session';
+import { markFilledSetsDone, pendingSetCount, reconcile, type Reconciled } from './session';
 import { useWorkoutSync } from './useWorkoutSync';
 
 export function ActiveWorkoutPage() {
@@ -130,6 +132,7 @@ function ActiveWorkoutView({
   const [rest, setRest] = useState<RestState | null>(null);
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [logCompleted, setLogCompleted] = useState(false);
   const [resolving, setResolving] = useState(false);
   const pending = pendingSetCount(session);
 
@@ -148,7 +151,9 @@ function ActiveWorkoutView({
     }
   };
 
-  const finish = async () => {
+  /** `times` is given when the workout is logged after training ("Already done?"). */
+  const finish = async (times?: LoggedTimes) => {
+    if (times) sync.update(markFilledSetsDone);
     await sync.flush();
     if (sync.isDirty()) {
       toast.error("Your latest changes aren't saved yet. Check your connection and try again.");
@@ -158,6 +163,7 @@ function ActiveWorkoutView({
       const done = await complete.mutateAsync({
         id: session.sessionId,
         expectedVersion: sync.current().version,
+        times,
       });
       clearDraft(session.sessionId);
       navigate(`/workout/${done.sessionId}/summary`, {
@@ -168,6 +174,7 @@ function ActiveWorkoutView({
       toast.error(err instanceof Error ? err.message : 'Could not finish the workout.');
     } finally {
       setConfirmFinish(false);
+      setLogCompleted(false);
     }
   };
 
@@ -192,6 +199,13 @@ function ActiveWorkoutView({
             <SyncBadge status={status} />
           </div>
         </div>
+        <Button
+          variant="outline"
+          onClick={() => setLogCompleted(true)}
+          disabled={complete.isPending}
+        >
+          <CheckCheck /> Already done?
+        </Button>
         <Button
           onClick={() => (pending ? setConfirmFinish(true) : void finish())}
           disabled={complete.isPending}
@@ -279,6 +293,13 @@ function ActiveWorkoutView({
         confirmLabel="Finish"
         pending={complete.isPending}
         onConfirm={() => void finish()}
+      />
+      <LogCompletedDialog
+        open={logCompleted}
+        onOpenChange={setLogCompleted}
+        pending={complete.isPending}
+        setsToSave={workoutSummary(markFilledSetsDone(session).exercises).completedSets}
+        onSave={(times) => void finish(times)}
       />
       <ConfirmDialog
         open={confirmDiscard}

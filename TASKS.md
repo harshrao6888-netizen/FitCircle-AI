@@ -63,6 +63,7 @@ Verified 2026-12-18: 80 unit + 38 integration tests pass; lint, typecheck and bu
 - ✅ ExerciseHistory projection written in the completion transaction (exercise added twice is merged)
 - ✅ Web: start from today's routine, any routine or empty; resume banner; active workout (elapsed timer, last-time values per set, one-tap "done" fills planned values, add/remove sets, add/skip/reorder/remove exercises, notes, rest timer with ±15 s and vibration); debounced autosave with one request in flight, local draft, offline retry, conflict choice, save on app background, close warning; summary page; edit and delete completed workouts
 - ✅ Tests: calc unit tests; 11 session integration tests (ownership, conflicts, idempotency, history, validation); sync engine, draft reconciliation (resume after reload) and set-row component tests
+- ✅ Log a workout after training (2026-12-21): "Already done?" next to Finish asks for start and finish times (today only, checked in the user's timezone); filled sets count as done; duration = finish − start (decision 28). Tests: shared schema, 6 integration tests, dialog and set-marking unit tests
 - ⏳ Playwright resume smoke test — needs a test Cognito user; moved to Phase 8 (the resume logic is covered by unit tests)
 - ⏳ PR calculation and `newPrs` in the summary — Phase 5 as planned; quick +/− steppers replaced by one-tap fill from target/last time (numeric keyboard for changes)
 

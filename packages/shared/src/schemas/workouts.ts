@@ -55,7 +55,19 @@ export const workoutUpdateSchema = z
   .strict();
 export type WorkoutUpdateInput = z.input<typeof workoutUpdateSchema>;
 
+/**
+ * Optional explicit times for a workout logged after training ("Already done?").
+ * The server checks they are today in the user's timezone; give both or neither.
+ */
 export const workoutCompleteSchema = z
-  .object({ expectedVersion: z.number().int().min(1).optional() })
-  .strict();
+  .object({
+    expectedVersion: z.number().int().min(1).optional(),
+    startedAt: z.iso.datetime({ offset: true }).optional(),
+    completedAt: z.iso.datetime({ offset: true }).optional(),
+  })
+  .strict()
+  .refine((v) => (v.startedAt === undefined) === (v.completedAt === undefined), {
+    path: ['startedAt'],
+    message: 'Give both start and finish times, or neither',
+  });
 export type WorkoutCompleteInput = z.input<typeof workoutCompleteSchema>;
